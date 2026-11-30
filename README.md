@@ -59,7 +59,8 @@ Hosting is migrating from Netlify to Cloudflare
 
 On Netlify the signup form uses Netlify Forms. On Cloudflare the Worker
 (`src/worker.ts`) handles `POST /api/signup`: it verifies a Turnstile token,
-then emails the signup to the list owner through Resend. Nothing is stored.
+then emails the signup to the list owner through Cloudflare Email Service (a
+`send_email` binding). Nothing is stored.
 
 One-time setup:
 
@@ -69,12 +70,15 @@ One-time setup:
 - Set the repo variable `TURNSTILE_SITE_KEY` (public). The deploy job passes it
   to the build as `PUBLIC_TURNSTILE_SITE_KEY`, which switches the form to the
   Worker. Without it the form uses Netlify Forms.
-- Set the Worker secrets: `bunx wrangler secret put RESEND_API_KEY --env prod`
-  and `bunx wrangler secret put TURNSTILE_SECRET --env prod`.
-- Verify `synthnight.com` in Resend. `RESEND_FROM` in `wrangler.jsonc` must use
-  an address on a verified domain (`signup@synthnight.com`), and `RESEND_TO` is
-  the inbox that receives each signup (`contact@synthnight.com`). Subscribers
-  are set as `reply_to`, so replying to a signup email writes to them.
+- Enable Email Routing on `synthnight.com` (`SIGNUP_FROM` in `wrangler.jsonc`,
+  `signup@synthnight.com`, must be on a routing domain) and add the inbox that
+  should receive signups as a verified destination address. Email Service
+  sends to verified destinations for free on any plan, so no sending domain
+  onboarding or paid plan is needed.
+- Set the Worker secrets: `bunx wrangler secret put TURNSTILE_SECRET --env prod`
+  and `bunx wrangler secret put SIGNUP_TO --env prod` (the verified inbox).
+  Subscribers are set as `replyTo`, so replying to a signup email writes to
+  them.
 
 ## License
 
