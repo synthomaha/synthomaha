@@ -217,8 +217,8 @@ export default function EmailSignupForm() {
                         className="self-start px-4 py-2 bg-signal text-signal-content rounded hover:bg-signal/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                     >
                         {status === 'loading'
-                            ? 'Patching You In...'
-                            : 'Patch In (Subscribe to List)'}
+                            ? 'Normalizing voltage...'
+                            : 'Patch In)'}
                     </button>
                 </div>
             </div>
