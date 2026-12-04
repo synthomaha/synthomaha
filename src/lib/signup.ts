@@ -12,10 +12,25 @@ const MAX_EMAIL_LENGTH = 254
 export const MAX_SIGNUP_BODY_BYTES = 8 * 1024
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * The subset of Cloudflare's `send_email` binding this Worker uses (the
+ * structured message form). See
+ * https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
+ */
+export interface SendEmailBinding {
+    send(message: {
+        from: string | { email: string; name: string }
+        to: string
+        subject: string
+        text: string
+        replyTo?: string
+    }): Promise<{ messageId: string }>
+}
+
 export interface SignupEnv {
-    RESEND_API_KEY?: string
-    RESEND_FROM?: string
-    RESEND_TO?: string
+    SIGNUP_EMAIL?: SendEmailBinding
+    SIGNUP_FROM?: string
+    SIGNUP_TO?: string
     TURNSTILE_SECRET?: string
     TURNSTILE_HOSTNAMES?: string
 }
@@ -65,7 +80,9 @@ async function readLimitedBody(
 
 /**
  * Mailing list signup: verifies Turnstile, then emails the signup to the
- * list owner through Resend. The email is the only record, nothing is stored.
+ * list owner through Cloudflare Email Service (the `send_email` binding).
+ * The recipient is a verified destination address, which Email Service
+ * delivers to for free. The email is the only record, nothing is stored.
  */
 export async function handleSignup(
     request: Request,
@@ -116,34 +133,25 @@ export async function handleSignup(
         return json({ ok: false, error: 'invalid email' }, 400)
     }
 
-    if (!env.RESEND_API_KEY || !env.RESEND_TO || !env.RESEND_FROM) {
-        // Our own misconfiguration (missing secret or var), not an upstream
-        // failure, so 500 rather than 502.
-        console.error('signup: missing Resend configuration')
+    if (!env.SIGNUP_EMAIL || !env.SIGNUP_TO || !env.SIGNUP_FROM) {
+        // Our own misconfiguration (missing binding, secret or var), not an
+        // upstream failure, so 500 rather than 502.
+        console.error('signup: missing email configuration')
         return json({ ok: false, error: 'server misconfigured' }, 500)
     }
 
     try {
-        const res = await fetchImpl('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${env.RESEND_API_KEY}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                from: env.RESEND_FROM,
-                to: [env.RESEND_TO],
-                reply_to: email,
-                subject: 'New mailing list signup',
-                text: `Add to the mailing list: ${email}\nSubmitted: ${new Date().toISOString()}`,
-            }),
+        await env.SIGNUP_EMAIL.send({
+            from: { email: env.SIGNUP_FROM, name: 'SynthOmaha' },
+            to: env.SIGNUP_TO,
+            replyTo: email,
+            subject: 'New mailing list signup',
+            text: `Add to the mailing list: ${email}\nSubmitted: ${new Date().toISOString()}`,
         })
-        if (!res.ok) {
-            console.error('signup: Resend failed', res.status, await res.text())
-            return json({ ok: false, error: 'email delivery failed' }, 502)
-        }
     } catch (err) {
-        console.error('signup: Resend error', err)
+        // Email Service errors carry a `code` such as E_RECIPIENT_NOT_ALLOWED.
+        const code = (err as { code?: unknown } | null)?.code
+        console.error('signup: email send failed', code, err)
         return json({ ok: false, error: 'email delivery failed' }, 502)
     }
 

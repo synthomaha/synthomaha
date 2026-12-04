@@ -87,9 +87,15 @@ export default function EmailSignupForm() {
     const [honeypot, setHoneypot] = useState('')
     const widgetRef = useRef<HTMLDivElement>(null)
     const widgetId = useRef<string | undefined>(undefined)
+    // The challenge (and Cloudflare's script) only loads once the visitor
+    // starts on the email field, so passers-by never see or fetch it.
+    const [challengeWanted, setChallengeWanted] = useState(false)
+    const wantChallenge = () => {
+        if (TURNSTILE_SITE_KEY) setChallengeWanted(true)
+    }
 
     useEffect(() => {
-        if (!TURNSTILE_SITE_KEY) return
+        if (!TURNSTILE_SITE_KEY || !challengeWanted) return
         let cancelled = false
         loadTurnstile()
             .then((turnstile) => {
@@ -120,7 +126,7 @@ export default function EmailSignupForm() {
             widgetId.current = undefined
             if (id) (window as TurnstileWindow).turnstile?.remove(id)
         }
-    }, [])
+    }, [challengeWanted])
 
     const retryChallenge = () => {
         const w = window as TurnstileWindow
@@ -206,7 +212,12 @@ export default function EmailSignupForm() {
                         id="email"
                         aria-label="Email address"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onFocus={wantChallenge}
+                        onChange={(e) => {
+                            // Autofill can fill the field without focusing it.
+                            wantChallenge()
+                            setEmail(e.target.value)
+                        }}
                         placeholder="your@synths-rule.biz"
                         required
                         className="field flex-1 max-w-xs"
@@ -235,7 +246,9 @@ export default function EmailSignupForm() {
                         aria-hidden="true"
                         className="absolute -left-[9999px] h-0 w-0 opacity-0"
                     />
-                    <div ref={widgetRef} id="signup-turnstile" />
+                    {challengeWanted && (
+                        <div ref={widgetRef} id="signup-turnstile" />
+                    )}
                     {/* The Turnstile spam check needs JavaScript, so without it
                         the submit button stays disabled. Say why. */}
                     <noscript>
