@@ -25,6 +25,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: read
+  id-token: write # GitHub OIDC token for the Anthropic WIF exchange
 
 concurrency:
   group: deps-review-${{ github.event.pull_request.number || inputs.pr }}
@@ -33,7 +34,19 @@ concurrency:
 
 # Copilot by default. Install with `gh aw add ... --engine <id>` to use another
 # engine; `copilot-sdk` only applies to Copilot (it enables web-fetch there).
-engine: claude
+engine:
+  id: claude
+  # Keyless: Anthropic Workload Identity Federation, as in voidlife. Ids are
+  # Actions variables, never committed. The federation rule must match this
+  # repo's pull_request runs (Renovate PRs), not only refs/heads/main.
+  auth:
+    type: github-oidc
+    provider: anthropic
+    audience: https://api.anthropic.com
+    federation-rule-id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+    organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+    service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+    workspace-id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
 
 timeout-minutes: 20
 strict: true
