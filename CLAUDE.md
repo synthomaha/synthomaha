@@ -11,7 +11,7 @@ bun run preview        # preview built dist/ locally
 
 bun run lint           # check formatting/linting (Biome)
 bun run format         # auto-fix formatting (Biome)
-bun run lint:actions   # validate .github/workflows/ (github-actionlint)
+bun run lint:actions   # validate .github/workflows/ (jactionlint, correctness profile as in CI)
 
 bun run check          # Astro + TypeScript type checking
 bun run check:content  # sync Astro content types
