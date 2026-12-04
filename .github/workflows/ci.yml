@@ -81,7 +81,7 @@ jobs:
 
             # Turnstile's public always-pass test site key, so the preview
             # renders the Worker signup form. The preview Worker has no
-            # Turnstile secret or Resend key, so a signup there sends nothing.
+            # Turnstile secret or email binding, so a signup there sends nothing.
             - if: steps.pr.outputs.deploy == 'true'
               name: Build
               run: bun run build

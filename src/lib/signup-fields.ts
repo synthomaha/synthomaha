@@ -2,7 +2,7 @@
 // handler, so the two cannot drift apart. Keep this module free of server-only
 // imports: it ships in the client bundle.
 //
-// The Resend owner-notification backend is a stopgap. Signups move to a
+// The owner-notification email backend is a stopgap. Signups move to a
 // Buttondown mailing list (#88); the action and field names stay the same.
 
 /** Turnstile action the widget is rendered with and Siteverify must report. */
