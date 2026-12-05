@@ -124,7 +124,7 @@ safe-outputs:
             PR: ${{ github.event.pull_request.number || inputs.pr }}
             # The commit the agent reviewed. Manual runs review the head at dispatch.
             EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
-            VOIDFLOW: "1.10.0" # x-release-please-version
+            VOIDFLOW: "1.11.0" # x-release-please-version
           run: |
             set -euo pipefail
             pr() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
@@ -148,8 +148,8 @@ safe-outputs:
             jq -n --arg sha "$head" --arg c "$conclusion" --arg t "$title" --arg s "$summary" \
               '{name: "deps-review", head_sha: $sha, status: "completed", conclusion: $c, output: {title: $t, summary: $s}}' \
               | gh api "repos/$REPO/check-runs" --input -
-source: taraxvoid/voidflow/agentic/workflows/deps-review.md@v1.10.0
-source-sha: "9c3f47287f12afcc55183336a7791aecc8bc601f"
+source: taraxvoid/voidflow/agentic/workflows/deps-review.md@v1.11.0
+source-sha: "88fb02de5a393cb529d93a92c61282e81c4b29f8"
 ---
 
 # Dependency review
