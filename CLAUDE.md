@@ -107,7 +107,12 @@ voidflow's `cloudflare-deploy` action (`wrangler deploy --env prod`), using the
 `CLOUDFLARE_API_TOKEN` secret and `CLOUDFLARE_ACCOUNT_ID` variable. The Bun
 version comes from `.bun-version`.
 
-**This repo requires SHA-pinned actions.** Every `uses:` must name a full
-commit SHA with the version as a trailing comment - a tag (`@v4`) makes the
-workflow fail at startup in 0s with no logs and no annotation. Run
+**Step actions are locked by `.github/workflows/actions.lock`**
+(`gh actions-lock`), so step-level `uses:` name a full version tag
+(`@v7.0.1`), not a SHA. Rerun `gh actions-lock` after changing any `uses:`
+and commit the lockfile with it. The lockfile does not cover reusable
+workflows called at `jobs.<id>.uses` (voidflow's `site-ci.yml` and
+`voidflow-drift.yml`), so those stay pinned to a full commit SHA with the
+version as a trailing comment. After `gh aw compile`, run `gh actions-lock`
+again to turn the compiler's SHA pins back into tags. Run
 `bun run lint:actions` after editing any workflow.
