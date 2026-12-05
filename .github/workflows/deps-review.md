@@ -1,137 +1,137 @@
 ---
+
 description: >-
-  Reviews Renovate and Dependabot PRs for risk beyond "CI passed": changelog
-  breaks against actual usage, and npm supply-chain signals (publisher
-  change, install scripts, dropped provenance, new transitive deps). A
-  deterministic gate job, not the model, posts the `deps-review` check run;
-  the model can only make it stricter. Never approves or merges.
+Reviews Renovate and Dependabot PRs for risk beyond "CI passed": changelog
+breaks against actual usage, and npm supply-chain signals (publisher
+change, install scripts, dropped provenance, new transitive deps). A
+deterministic gate job, not the model, posts the `deps-review` check run;
+the model can only make it stricter. Never approves or merges.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number to review
-        required: true
-  bots: ["renovate[bot]", "dependabot[bot]"]
+pull_request:
+types: [opened, synchronize, reopened]
+workflow_dispatch:
+inputs:
+pr:
+description: Pull request number to review
+required: true
+bots: ["renovate[bot]", "dependabot[bot]"]
 
 # Human PRs never start the agent; only the two dependency bots (or a manual run).
+
 if: >-
-  github.event_name == 'workflow_dispatch' ||
-  github.event.pull_request.user.login == 'renovate[bot]' ||
-  github.event.pull_request.user.login == 'dependabot[bot]'
+github.event_name == 'workflow_dispatch' ||
+github.event.pull_request.user.login == 'renovate[bot]' ||
+github.event.pull_request.user.login == 'dependabot[bot]'
 
 permissions:
-  contents: read
-  pull-requests: read
-  checks: read
-  id-token: write # GitHub OIDC token for the Anthropic WIF exchange
+contents: read
+pull-requests: read
+checks: read
+id-token: write # GitHub OIDC token for the Anthropic WIF exchange
 
 concurrency:
-  group: deps-review-${{ github.event.pull_request.number || inputs.pr }}
-  cancel-in-progress: true
-  job-discriminator: ${{ github.event.pull_request.number || inputs.pr }}
+group: deps-review-${{ github.event.pull_request.number || inputs.pr }}
+cancel-in-progress: true
+job-discriminator: ${{ github.event.pull_request.number || inputs.pr }}
 
 # Copilot by default. Install with `gh aw add ... --engine <id>` to use another
+
 # engine; `copilot-sdk` only applies to Copilot (it enables web-fetch there).
+
 engine:
-  id: claude
-  # Keyless: Anthropic Workload Identity Federation, as in voidlife. Ids are
-  # Actions variables, never committed. The federation rule must match this
-  # repo's pull_request runs (Renovate PRs), not only refs/heads/main.
-  auth:
-    type: github-oidc
-    provider: anthropic
-    audience: https://api.anthropic.com
-    federation-rule-id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-    organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-    service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-    workspace-id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+id: claude
+
+# Keyless: Anthropic Workload Identity Federation, as in voidlife. Ids are
+
+# Actions variables, never committed. The federation rule must match this
+
+# repo's pull_request runs (Renovate PRs), not only refs/heads/main.
+
+auth:
+type: github-oidc
+provider: anthropic
+audience: https://api.anthropic.com
+federation-rule-id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+organization-id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+service-account-id: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+workspace-id: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
 
 timeout-minutes: 20
 strict: true
 
 # AI Credits caps (1 credit = $0.01) on the shared Anthropic budget: a
+
 # grouped Renovate PR should review well under 50; tune after a few runs.
+
 max-ai-credits: 50
 max-daily-ai-credits: 200
 
 network:
-  allowed:
-    - defaults
-    - github # release notes, compare views, raw files
-    - node # registry.npmjs.org
+allowed: - defaults - github # release notes, compare views, raw files - node # registry.npmjs.org
 
 tools:
-  github:
-    toolsets: [repos, pull_requests]
-    read-only: true
-  web-fetch:
-  # Least privilege: search for usages and read the PR's own diff, nothing else.
-  bash:
-    - "grep:*"
-    - "jq:*"
-    - "git diff:*"
+github:
+toolsets: [repos, pull_requests]
+read-only: true
+web-fetch:
+
+# Least privilege: search for usages and read the PR's own diff, nothing else.
+
+bash: - "grep:_"
+    - "jq:_" - "git diff:*"
 
 safe-outputs:
-  add-labels:
-    allowed: ["low-risk", "needs-you"]
-    create-if-missing: true
-    target: "${{ github.event.pull_request.number || inputs.pr }}" # this PR only, never "*"
-    max: 1
-  # Agents may add `needs-you` but never clear it; only a human removes it.
-  remove-labels:
-    allowed: ["low-risk"]
-    target: "${{ github.event.pull_request.number || inputs.pr }}" # this PR only, never "*"
+add-labels:
+allowed: ["low-risk", "needs-you"]
+create-if-missing: true
+target: "${{ github.event.pull_request.number || inputs.pr }}" # this PR only, never "*"
+max: 1
+
+# Agents may add `needs-you` but never clear it; only a human removes it.
+
+remove-labels:
+allowed: ["low-risk"]
+target: "${{ github.event.pull_request.number || inputs.pr }}" # this PR only, never "*"
     max: 1
   add-comment:
     target: "${{ github.event.pull_request.number || inputs.pr }}" # this PR only, never "*"
-    max: 1
-    hide-older-comments: true
-  jobs:
-    # The model proposes a verdict; this job decides. It recomputes the hard
-    # signals with voidflow's deps-signals (no free text is read) and posts
-    # the `deps-review` check on the exact head it evaluated: success only if
-    # the model said low-risk AND deps-signals is clean. If the model never
-    # calls it, no check is posted and a required `deps-review` stays missing.
-    deps-gate:
-      description: >-
-        Submit your verdict for this PR. A deterministic job re-checks the
-        update and posts the deps-review check; your verdict can only make it
-        stricter.
-      runs-on: ubuntu-latest
-      output: Verdict submitted to the deterministic gate.
-      permissions:
-        contents: read
-        pull-requests: read
-        checks: write
-      inputs:
-        verdict:
-          description: "low-risk or needs-you"
-          required: true
-          type: string
-      steps:
-        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-          with:
-            ref: refs/pull/${{ github.event.pull_request.number || inputs.pr }}/head
-            fetch-depth: 0
-            persist-credentials: false
-        - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        - name: Gate
-          env:
-            GH_TOKEN: ${{ github.token }}
-            REPO: ${{ github.repository }}
-            PR: ${{ github.event.pull_request.number || inputs.pr }}
-            # The commit the agent reviewed. Manual runs review the head at dispatch.
-            EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
-            VOIDFLOW: "1.10.0" # x-release-please-version
-          run: |
-            set -euo pipefail
-            pr() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
-            head=${EVENT_HEAD:-$(pr headRefOid)}
-            base_ref=$(pr baseRefName)
-            git fetch --no-tags origin "$base_ref"
-            base=$(git merge-base "origin/$base_ref" "$head")
+max: 1
+hide-older-comments: true
+jobs: # The model proposes a verdict; this job decides. It recomputes the hard # signals with voidflow's deps-signals (no free text is read) and posts # the `deps-review` check on the exact head it evaluated: success only if # the model said low-risk AND deps-signals is clean. If the model never # calls it, no check is posted and a required `deps-review` stays missing.
+deps-gate:
+description: >-
+Submit your verdict for this PR. A deterministic job re-checks the
+update and posts the deps-review check; your verdict can only make it
+stricter.
+runs-on: ubuntu-latest
+output: Verdict submitted to the deterministic gate.
+permissions:
+contents: read
+pull-requests: read
+checks: write
+inputs:
+verdict:
+description: "low-risk or needs-you"
+required: true
+type: string
+steps: - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+with:
+ref: refs/pull/${{ github.event.pull_request.number || inputs.pr }}/head
+fetch-depth: 0
+persist-credentials: false - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0 - name: Gate
+env:
+GH_TOKEN: ${{ github.token }}
+REPO: ${{ github.repository }}
+PR: ${{ github.event.pull_request.number || inputs.pr }} # The commit the agent reviewed. Manual runs review the head at dispatch.
+EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+VOIDFLOW: "1.10.0" # x-release-please-version
+run: |
+set -euo pipefail
+pr() { gh pr view "$PR" --repo "$REPO" --json "$1" --jq ".$1"; }
+head=${EVENT_HEAD:-$(pr headRefOid)}
+base_ref=$(pr baseRefName)
+git fetch --no-tags origin "$base_ref"
+base=$(git merge-base "origin/$base_ref" "$head")
 
             verdicts=$(jq -r '[.items[]? | select(.type == "deps_gate") | .verdict] | join(",")' "${GH_AW_AGENT_OUTPUT:-/dev/null}" 2>/dev/null || true)
             signals=$(bunx --package "@taraxvoid/voidflow@$VOIDFLOW" deps-signals --base "$base" --head "$head")
@@ -216,7 +216,7 @@ it, or say it is unused.
 
 ## 3. Verdict
 
-**Low risk** only when *all* of these hold for every dependency in the PR:
+**Low risk** only when _all_ of these hold for every dependency in the PR:
 
 - update type is patch, minor, digest or pin on a 1.0+ version (never
   major, never 0.x, never lockfile-only maintenance);
