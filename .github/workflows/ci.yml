@@ -7,6 +7,8 @@ on:
         branches: [main]
         # closed: the preview job deletes the PR's Preview.
         types: [opened, synchronize, reopened, ready_for_review, closed]
+    # Merge queue: the required check must report on the queue's temp branch.
+    merge_group:
     workflow_dispatch:
 
 # Jobs that comment on PRs (preview) ask for pull-requests: write themselves.
