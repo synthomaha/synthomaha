@@ -229,7 +229,7 @@ export default function EmailSignupForm() {
                     >
                         {status === 'loading'
                             ? 'Normalizing voltage...'
-                            : 'Patch In)'}
+                            : 'Sign Up'}
                     </button>
                 </div>
             </div>
