@@ -39,6 +39,8 @@ jobs:
         permissions:
             contents: read
             pull-requests: write
+            # status-context: Decap CMS reads the Preview URL from a commit status.
+            statuses: write
         concurrency:
             group: preview-${{ github.event.pull_request.number }}
             cancel-in-progress: true
@@ -97,6 +99,8 @@ jobs:
                   cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
                   github-token: ${{ github.token }}
+                  # Matches preview_context in public/admin/config.yml.
+                  status-context: deploy/preview
                   delete: ${{ github.event.action == 'closed' }}
 
     # Cloudflare Worker deploy (trial on synthnight.com, see #109).
