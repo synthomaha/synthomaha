@@ -218,7 +218,7 @@ export default function EmailSignupForm() {
                             wantChallenge()
                             setEmail(e.target.value)
                         }}
-                        placeholder="your@synths-rule.biz"
+                        placeholder="email@synths.cool"
                         required
                         className="field flex-1 max-w-xs"
                     />
@@ -229,7 +229,7 @@ export default function EmailSignupForm() {
                     >
                         {status === 'loading'
                             ? 'Normalizing voltage...'
-                            : 'Patch In)'}
+                            : 'Patch In'}
                     </button>
                 </div>
             </div>
