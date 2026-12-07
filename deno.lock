@@ -13,7 +13,7 @@
     "npm:@playwright/test@^1.65.0": "1.65.1",
     "npm:@resvg/resvg-js@^2.6.2": "2.6.2",
     "npm:@tailwindcss/vite@^4.3.5": "4.3.5_vite@8.3.8_@types+node@24.19.2",
-    "npm:@taraxvoid/voidflow@0.16": "0.16.0_@playwright+test@1.65.1",
+    "npm:@taraxvoid/voidflow@^1.11.0": "1.11.0_@playwright+test@1.65.1",
     "npm:@types/blobshape@^1.0.3": "1.0.3",
     "npm:@types/node@^24.19.2": "24.19.2",
     "npm:@types/react-dom@^19.3.0": "19.3.0_@types+react@19.3.0",
@@ -21,7 +21,6 @@
     "npm:astro@^7.4.11": "7.4.12_@types+node@24.19.2",
     "npm:blobshape@1": "1.0.0",
     "npm:favicons@^7.3.1": "7.3.1",
-    "npm:github-actionlint@^1.7.12": "1.7.12",
     "npm:marked-shiki@^1.2.1": "1.2.1_marked@18.2.0_shiki@4.6.0",
     "npm:marked@^18.2.0": "18.2.0",
     "npm:npm-run-all2@^9.0.4": "9.0.4",
@@ -1781,11 +1780,13 @@
         "vite"
       ]
     },
-    "@taraxvoid/voidflow@0.16.0_@playwright+test@1.65.1": {
-      "integrity": "sha512-ndtcoafnOpS1+8SPwzAYkB6JttqdbcTp2ys17zoQVTtKNhQ36/nk17OK/HKF3I9dJUrNjQR3qD2U0DrQXgwrEQ==",
+    "@taraxvoid/voidflow@1.11.0_@playwright+test@1.65.1": {
+      "integrity": "sha512-vIboLpZFwU+zNH7TFZePvGKhjqUJxk+VNK9YAbbfURxD1DmSMhS/IZ1xdoDPgZTRs/X5xQukZLrpky0cCi4WeQ==",
       "dependencies": [
         "@playwright/test",
-        "license-checker-rseidelsohn"
+        "jsonc-parser@3.3.1",
+        "license-checker-rseidelsohn",
+        "smol-toml"
       ],
       "optionalPeers": [
         "@playwright/test"
@@ -2048,7 +2049,7 @@
         "emmet",
         "jsonc-parser@2.3.1",
         "vscode-languageserver-textdocument",
-        "vscode-languageserver-types@3.18.5",
+        "vscode-languageserver-types",
         "vscode-uri"
       ]
     },
@@ -2063,9 +2064,6 @@
     },
     "abbrev@5.0.0": {
       "integrity": "sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w=="
-    },
-    "adm-zip@0.5.18": {
-      "integrity": "sha512-ufJnssQGbxzLNS1Ho9bCtX4rQKCCvoVuDLHoJyc3F9dOGDB4BkWs2Ci0kv53lqocAEQ/Cbi+I2XCsNYGqVYqng=="
     },
     "agent-base@7.1.4": {
       "integrity": "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ=="
@@ -2653,14 +2651,6 @@
       "dependencies": [
         "resolve-pkg-maps"
       ]
-    },
-    "github-actionlint@1.7.12": {
-      "integrity": "sha512-kSVz5clt9voatp2Tdh1BETKNooT358/nPChYseaDC4M6f9Hc/sBRMbhagx2FTu2F/WHzDoxlNPh2EqwBngTYQg==",
-      "dependencies": [
-        "adm-zip",
-        "tar"
-      ],
-      "bin": true
     },
     "github-slugger@2.0.0": {
       "integrity": "sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw=="
@@ -4209,7 +4199,7 @@
       "dependencies": [
         "@vscode/l10n",
         "vscode-languageserver-textdocument",
-        "vscode-languageserver-types@3.17.5",
+        "vscode-languageserver-types",
         "vscode-uri"
       ]
     },
@@ -4218,7 +4208,7 @@
       "dependencies": [
         "@vscode/l10n",
         "vscode-languageserver-textdocument",
-        "vscode-languageserver-types@3.18.5",
+        "vscode-languageserver-types",
         "vscode-uri"
       ]
     },
@@ -4227,7 +4217,7 @@
       "dependencies": [
         "jsonc-parser@3.3.1",
         "vscode-languageserver-textdocument",
-        "vscode-languageserver-types@3.18.5",
+        "vscode-languageserver-types",
         "vscode-nls",
         "vscode-uri"
       ]
@@ -4239,7 +4229,7 @@
       "integrity": "sha512-mb1bvRJN8SVznADSGWM9u/b07H7Ecg0I3OgXDuLdn307rl/J3A9YD6/eYOssqhecL27hK1IPZAsaqh00i/Jljg==",
       "dependencies": [
         "vscode-jsonrpc",
-        "vscode-languageserver-types@3.17.5"
+        "vscode-languageserver-types"
       ]
     },
     "vscode-languageserver-textdocument@1.0.16": {
@@ -4247,9 +4237,6 @@
     },
     "vscode-languageserver-types@3.17.5": {
       "integrity": "sha512-Ld1VelNuX9pdF39h2Hgaeb5hEZM2Z3jUrrMgWQAu82jMtZp7p3vJT3BzToKtZI7NgQssZje5o0zryOrhQvzQAg=="
-    },
-    "vscode-languageserver-types@3.18.5": {
-      "integrity": "sha512-kPd6+JQNz3HMJvjKlqUxERSlZHAntl/aGpsk7ImwIh0ewDKDcjgAEyVSYciPiOJD3ftbK9IrfiqUeTZLSbCizw=="
     },
     "vscode-languageserver@9.0.1": {
       "integrity": "sha512-woByF3PDpkHFUreUa7Hos7+pUWdeWMXRd26+ZX2A8cFx6v/JPTtd4/uN0/jB6XQHYaOlHbio03NTHCqrgG5n7g==",
@@ -4383,7 +4370,7 @@
         "vscode-json-languageservice",
         "vscode-languageserver",
         "vscode-languageserver-textdocument",
-        "vscode-languageserver-types@3.18.5",
+        "vscode-languageserver-types",
         "vscode-uri",
         "yaml@2.8.3"
       ],
@@ -4453,7 +4440,7 @@
         "npm:@playwright/test@^1.65.0",
         "npm:@resvg/resvg-js@^2.6.2",
         "npm:@tailwindcss/vite@^4.3.5",
-        "npm:@taraxvoid/voidflow@0.16",
+        "npm:@taraxvoid/voidflow@^1.11.0",
         "npm:@types/blobshape@^1.0.3",
         "npm:@types/node@^24.19.2",
         "npm:@types/react-dom@^19.3.0",
@@ -4461,7 +4448,6 @@
         "npm:astro@^7.4.11",
         "npm:blobshape@1",
         "npm:favicons@^7.3.1",
-        "npm:github-actionlint@^1.7.12",
         "npm:marked-shiki@^1.2.1",
         "npm:marked@^18.2.0",
         "npm:npm-run-all2@^9.0.4",
