@@ -9,6 +9,10 @@ export default {
     // Public repo in an organization, so GitHub offers a merge queue; ci.yml
     // runs on merge_group so the required check reports on the queue branch.
     rulesets: { environments: { prod: ['main'] }, mergeQueue: true },
+    // Every opt-in setting stated, not left to voidflow's defaults. pvr and
+    // ai-scan have no off state in voidflow, so they are off by not being
+    // enabled.
+    settings: { enable: ['agentic'] },
     cloudflare: {
         account: '305f9a617cbd47585f6c122f9ca166d0',
         adminTokenEnv: 'CF_TOKEN_ADMIN',
