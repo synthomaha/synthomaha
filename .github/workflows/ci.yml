@@ -19,7 +19,7 @@ permissions:
 jobs:
     validate:
         if: github.event.action != 'closed'
-        uses: taraxvoid/voidflow/.github/workflows/site-ci.yml@e4238d1094cca1e52d1702397393103b0fe22d82 # v1.12.0
+        uses: taraxvoid/voidflow/.github/workflows/site-ci.yml@aebef91b0e55af6eb1252fd69a7986c257364464 # v1.14.0
 
     # PR previews on the separate synthomaha-preview Worker (wrangler.jsonc
     # env.preview), so the preview environment's token has no rights on prod.
@@ -81,7 +81,7 @@ jobs:
                   bun-version-file: .bun-version
 
             - if: steps.pr.outputs.deploy == 'true'
-              uses: taraxvoid/voidflow/actions/bun-install@v1.12.0
+              uses: taraxvoid/voidflow/actions/bun-install@v1.14.0
 
             # Turnstile's public always-pass test site key, so the preview
             # renders the Worker signup form. The preview Worker has no
@@ -93,7 +93,7 @@ jobs:
                   PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
             - if: steps.pr.outputs.deploy == 'true' || github.event.action == 'closed'
-              uses: taraxvoid/voidflow/actions/cloudflare-preview@v1.12.0
+              uses: taraxvoid/voidflow/actions/cloudflare-preview@v1.14.0
               with:
                   env: preview
                   cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -126,7 +126,7 @@ jobs:
               with:
                   bun-version-file: .bun-version
 
-            - uses: taraxvoid/voidflow/actions/bun-install@v1.12.0
+            - uses: taraxvoid/voidflow/actions/bun-install@v1.14.0
 
             # The site key is public. Setting it switches the signup form from
             # Netlify Forms to the Worker's /api/signup behind Turnstile.
@@ -147,7 +147,7 @@ jobs:
                   PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
 
             - id: env
-              uses: taraxvoid/voidflow/actions/branch-env-map@v1.12.0
+              uses: taraxvoid/voidflow/actions/branch-env-map@v1.14.0
 
             # A slow validate for an older push can finish after a newer push
             # deployed; deploying it then would roll production back.
@@ -167,7 +167,7 @@ jobs:
                   fi
 
             - if: steps.head.outputs.current == 'true'
-              uses: taraxvoid/voidflow/actions/cloudflare-deploy@v1.12.0
+              uses: taraxvoid/voidflow/actions/cloudflare-deploy@v1.14.0
               with:
                   env: ${{ steps.env.outputs.env }}
                   cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
