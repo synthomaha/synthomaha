@@ -47,9 +47,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
             if (w.turnstile) resolve(w.turnstile)
             else reject(new Error('turnstile missing'))
         })
-        script.addEventListener('error', () =>
-            reject(new Error('turnstile failed to load')),
-        )
+        script.addEventListener('error', () => {
+            reject(new Error('turnstile failed to load'))
+        })
         script.src = TURNSTILE_SRC
         script.async = true
         document.head.appendChild(script)
@@ -98,7 +98,9 @@ export function useTurnstile(action: string) {
                         setToken(next)
                     },
                     // Turnstile refreshes expired tokens on its own.
-                    'expired-callback': () => setToken(''),
+                    'expired-callback': () => {
+                        setToken('')
+                    },
                     'error-callback': () => {
                         setToken('')
                         setError(CHALLENGE_FAILED)

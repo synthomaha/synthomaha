@@ -87,7 +87,9 @@ export default function ContactForm() {
 
     return (
         <form
-            onSubmit={handleSubmit}
+            onSubmit={(e) => {
+                void handleSubmit(e)
+            }}
             onFocus={challenge.want}
             onChange={challenge.want}
             className="space-y-4 max-w-xl"
@@ -105,7 +107,9 @@ export default function ContactForm() {
                     autoComplete="name"
                     maxLength={MAX_CONTACT_NAME}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                        setName(e.target.value)
+                    }}
                     className="field"
                 />
             </div>
@@ -120,7 +124,9 @@ export default function ContactForm() {
                     required
                     maxLength={MAX_CONTACT_EMAIL}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                        setEmail(e.target.value)
+                    }}
                     placeholder="email@synths.cool"
                     className="field"
                 />
@@ -135,7 +141,9 @@ export default function ContactForm() {
                     rows={6}
                     maxLength={MAX_CONTACT_MESSAGE}
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                        setMessage(e.target.value)
+                    }}
                     aria-describedby="contact-count"
                     className="field resize-y"
                 />
@@ -151,7 +159,9 @@ export default function ContactForm() {
                 type="text"
                 name={CONTACT_HONEYPOT_FIELD}
                 value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
+                onChange={(e) => {
+                    setHoneypot(e.target.value)
+                }}
                 tabIndex={-1}
                 autoComplete="off"
                 aria-hidden="true"
