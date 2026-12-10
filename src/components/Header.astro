@@ -2,10 +2,12 @@
 import Logo from '../components/Logo.astro'
 import { jackColorClass } from '../utils/jackColors'
 
+// Nav targets are sections of the home page; other pages link back to them
+const base = Astro.url.pathname === '/' ? '' : '/'
 const navItems: { linkText: string; href: string; isCta?: boolean }[] = [
-    { linkText: 'Patch In', href: '#signup', isCta: true },
-    { linkText: 'Events', href: '#events' },
-    { linkText: 'Musicians', href: '#musicians' },
+    { linkText: 'Patch In', href: `${base}#signup`, isCta: true },
+    { linkText: 'Events', href: `${base}#events` },
+    { linkText: 'Musicians', href: `${base}#musicians` },
 ]
 ---
 

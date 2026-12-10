@@ -275,3 +275,77 @@ test('email signup button uses the patch-in label', async ({ page }) => {
         page.locator('form#signup').getByRole('button', { name: /Patch In/i }),
     ).toBeVisible()
 })
+
+// ---------------------------------------------------------------------------
+// Event permalinks and sharing
+// ---------------------------------------------------------------------------
+
+test('event cards link their title to the event permalink', async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
+    await page.goto('/')
+    const card = page.locator('#events wa-card[data-event-date]').first()
+    await expect(card.locator('h3 a')).toHaveAttribute(
+        'href',
+        /^\/events\/[^/]+\/$/,
+    )
+})
+
+test('share button copies the event permalink when there is no share sheet', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined })
+        window.__copied = []
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: async (text) => window.__copied.push(text) },
+        })
+    })
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
+    await page.goto('/')
+    const card = page
+        .locator('#events wa-card[data-event-date]:not([hidden])')
+        .first()
+    const permalink = await card.locator('h3 a').getAttribute('href')
+    // Located by attribute: the accessible name changes once it's clicked
+    const share = card.locator('button[data-share-path]')
+    await expect(share).toHaveText(/Share/)
+    await share.click()
+    await expect(share).toHaveText(/Link copied/)
+    const copied = await page.evaluate(() => window.__copied)
+    expect(copied).toEqual([new URL(permalink, page.url()).href])
+})
+
+test('event permalink page shows the event with link previews', async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
+    const response = await page.goto('/events/monthly-jam-recurring-jakes/')
+    expect(response.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText(/Open Jam at Jake's/)
+    const visible = page.locator('wa-card[data-event-date]:not([hidden])')
+    await expect(visible).toHaveCount(1)
+    await expect(
+        visible.getByRole('link', { name: /Add To Calendar/i }),
+    ).toHaveAttribute('href', '/events/monthly-jam-recurring-jakes.ics')
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        /\/images\/uploads\/monthly_jam_jakes\.jpg$/,
+    )
+    await expect(
+        page.locator('nav').getByRole('link', { name: /Events/i }),
+    ).toHaveAttribute('href', '/#events')
+})
+
+test('event permalink page still shows a past event, marked as past', async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date('2030-01-01T12:00:00'))
+    await page.goto('/events/june-29-2026/')
+    await expect(
+        page.locator('wa-card[data-event-date]:not([hidden])'),
+    ).toHaveCount(1)
+    await expect(page.locator('#past-event-message')).toBeVisible()
+    await expect(page.locator('#no-events-message')).toBeHidden()
+})

@@ -6,7 +6,16 @@ import { getNextOccurrences } from '../utils/recurrence'
 // shows only the next one, so a stale build still lists the right date.
 const RECURRING_OCCURRENCES = 6
 
-const allEvents = await getCollection('events')
+interface Props {
+    // Render only this event, as on its permalink page
+    eventId?: string
+}
+
+const { eventId } = Astro.props
+
+const allEvents = (await getCollection('events')).filter(
+    (event) => eventId === undefined || event.id === eventId,
+)
 const displayEvents = allEvents.flatMap((event) => {
     if (!event.data.recurrence) {
         return [
@@ -65,18 +74,29 @@ const formatTime = (time: string) => {
     return `${displayHour}:${minutes} ${ampm}`
 }
 
+const BTN_STYLE = '--btn-py: 0.6rem; --btn-px: 1rem; --btn-font-size: 0.875rem;'
+
 const mapsUrl = (location: string) =>
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 ---
 
 <Fragment>
     <p class="opacity-80" id="no-events-message" hidden>
-        No upcoming events 
+        No upcoming events
     </p>
+    {eventId && (
+        <p class="opacity-80 mb-4" id="past-event-message" hidden>
+            This event has already happened. <a href="/#events">See upcoming events</a>
+        </p>
+    )}
 
     {
         sortedEvents.length > 0 && (
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="events-list">
+            <div
+                class:list={['grid grid-cols-1 gap-3', !eventId && 'sm:grid-cols-2']}
+                id="events-list"
+                data-permalink-page={eventId ? '' : undefined}
+            >
                 {sortedEvents.map(({ event, displayDate, displayTime }, index) => (
                     <wa-card
                         data-event-date={displayDate}
@@ -99,7 +119,11 @@ const mapsUrl = (location: string) =>
                                 </figure>
                             )}
                             <div class="grow min-w-0">
-                                <h3 class="text-xl font-semibold leading-tight mb-1">{`${formatMonthTag(displayDate)} ${event.data.title}`}</h3>
+                                <h3 class="text-xl font-semibold leading-tight mb-1">
+                                    <a href={`/events/${event.id}/`} class="event-title-link">
+                                        {`${formatMonthTag(displayDate)} ${event.data.title}`}
+                                    </a>
+                                </h3>
                                 <p class="text-base opacity-75 mb-4">{event.data.description}</p>
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-inherit mb-4">
                                     <span class="inline-flex items-center gap-1">
@@ -118,13 +142,25 @@ const mapsUrl = (location: string) =>
                                     <span class="opacity-70" aria-hidden="true"></span>
                                     <span>{event.data.price === '0' ? 'Free! All experience levels welcome' : `$${event.data.price}`}</span>
                                 </div>
-                                <a
-                                    href={`/events/${event.id}.ics`}
-                                    class="btn no-underline"
-                                    style="--btn-py: 0.6rem; --btn-px: 1rem; --btn-font-size: 0.875rem;"
-                                >
-                                    <wa-icon name="calendar" aria-hidden="true"></wa-icon> Add To Calendar
-                                </a>
+                                <div class="flex flex-wrap gap-2 pt-4 border-t border-signal/20">
+                                    <a
+                                        href={`/events/${event.id}.ics`}
+                                        class="btn no-underline"
+                                        style={BTN_STYLE}
+                                    >
+                                        <wa-icon name="calendar-plus" aria-hidden="true"></wa-icon> Add To Calendar
+                                    </a>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline"
+                                        style={BTN_STYLE}
+                                        data-share-path={`/events/${event.id}/`}
+                                        data-share-title={event.data.title}
+                                    >
+                                        <wa-icon name="share-nodes" aria-hidden="true"></wa-icon>
+                                        <span data-share-label>Share</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </wa-card>
@@ -134,8 +170,11 @@ const mapsUrl = (location: string) =>
     }
 </Fragment>
 
+<p class="sr-only" aria-live="polite" id="share-status"></p>
+
 <script>
     import { visibleEvents } from '../utils/eventVisibility';
+    import { shareEvent } from '../utils/share';
 
     const todayStr = new Date().toISOString().split('T')[0];
     const list = document.getElementById('events-list');
@@ -151,12 +190,48 @@ const mapsUrl = (location: string) =>
     );
     cards.forEach((card, i) => card.toggleAttribute('hidden', !visible[i]));
 
-    noEventsMessage?.toggleAttribute('hidden', visible.includes(true));
+    const anyVisible = visible.includes(true);
+    if (list?.hasAttribute('data-permalink-page') && !anyVisible) {
+        // A permalink to a past event still shows it, marked as past
+        cards.at(-1)?.removeAttribute('hidden');
+        document.getElementById('past-event-message')?.removeAttribute('hidden');
+    } else {
+        noEventsMessage?.toggleAttribute('hidden', anyVisible);
+    }
+
+    const shareStatus = document.getElementById('share-status');
+    list?.addEventListener('click', async (e) => {
+        const button = (e.target as Element).closest<HTMLButtonElement>('[data-share-path]');
+        if (!button) return;
+        const url = new URL(button.dataset.sharePath ?? '/', location.origin).href;
+        const result = await shareEvent(navigator, {
+            title: button.dataset.shareTitle ?? document.title,
+            url,
+        });
+        if (result === 'cancelled') return;
+        const message = result === 'copied' ? 'Link copied' : 'Copy failed';
+        const label = button.querySelector('[data-share-label]');
+        if (label) label.textContent = message;
+        if (shareStatus) shareStatus.textContent = message;
+        setTimeout(() => {
+            if (label) label.textContent = 'Share';
+            if (shareStatus) shareStatus.textContent = '';
+        }, 2000);
+    });
 </script>
 
 <style>
     wa-card {
         --spacing: 1.25rem;
+    }
+
+    .event-title-link {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .event-title-link:hover {
+        text-decoration: underline;
     }
 
     wa-card[hidden] {

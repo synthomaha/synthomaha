@@ -156,6 +156,14 @@ wa-card > * {
         }
     }
 
+    .btn-outline {
+        @apply bg-transparent text-signal border border-signal/60;
+
+        &:hover {
+            @apply bg-signal text-signal-content;
+        }
+    }
+
     .btn-lg {
         --btn-font-size: 1.125rem;
         --btn-px: 1.5rem;
