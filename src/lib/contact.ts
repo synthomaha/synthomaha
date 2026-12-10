@@ -95,6 +95,31 @@ const parseRecipients = (list: string | undefined) =>
         .filter(Boolean)
 
 /**
+ * One send per recipient, so an unverified address doesn't block the rest and
+ * recipients don't see each other's addresses. True if anyone got it, since a
+ * retry would send them a duplicate.
+ */
+async function deliver(
+    mailer: SendEmailBinding,
+    input: ContactInput,
+    from: string,
+    recipients: string[],
+): Promise<boolean> {
+    const results = await Promise.allSettled(
+        recipients.map(async (to) =>
+            mailer.send(buildContactEmail(input, from, to)),
+        ),
+    )
+    const failures = results.filter((result) => result.status === 'rejected')
+    for (const { reason } of failures) {
+        // Email Service errors carry a `code` such as E_RECIPIENT_NOT_ALLOWED.
+        const code = (reason as { code?: unknown } | null)?.code
+        console.error('contact: email send failed', code, reason)
+    }
+    return failures.length < recipients.length
+}
+
+/**
  * Contact form: rate limits per IP, verifies Turnstile, then emails the
  * message to each recipient through Cloudflare Email Service (the
  * `send_email` binding) with the visitor as reply-to. Nothing is stored.
@@ -147,21 +172,7 @@ export async function handleContact(
         return json({ ok: false, error: 'server misconfigured' }, 500)
     }
 
-    // One send per recipient, so an unverified address doesn't block the rest
-    // and recipients don't see each other's addresses.
-    const results = await Promise.allSettled(
-        recipients.map(async (to) =>
-            mailer.send(buildContactEmail(parsed.data, from, to)),
-        ),
-    )
-    const failures = results.filter((result) => result.status === 'rejected')
-    for (const { reason } of failures) {
-        // Email Service errors carry a `code` such as E_RECIPIENT_NOT_ALLOWED.
-        const code = (reason as { code?: unknown } | null)?.code
-        console.error('contact: email send failed', code, reason)
-    }
-    // Success if anyone got it; a retry would send them a duplicate.
-    if (failures.length === recipients.length) {
+    if (!(await deliver(mailer, parsed.data, from, recipients))) {
         return json({ ok: false, error: 'email delivery failed' }, 502)
     }
 
