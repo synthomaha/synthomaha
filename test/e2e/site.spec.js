@@ -22,15 +22,15 @@ test('nav links point to expected sections and those sections exist', async ({
     const nav = page.locator('nav')
     await expect(nav.getByRole('link', { name: /Events/i })).toHaveAttribute(
         'href',
-        '/#events',
+        '#events',
     )
     await expect(nav.getByRole('link', { name: /Patch In/i })).toHaveAttribute(
         'href',
-        '/#signup',
+        '#signup',
     )
     await expect(nav.getByRole('link', { name: /Musicians/i })).toHaveAttribute(
         'href',
-        '/#musicians',
+        '#musicians',
     )
     await expect(nav.getByRole('link', { name: /Contact/i })).toHaveAttribute(
         'href',
