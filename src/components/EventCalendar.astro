@@ -102,7 +102,7 @@ const mapsUrl = (location: string) =>
                         data-event-date={displayDate}
                         data-event-series={event.data.recurrence ? event.id : undefined}
                     >
-                        <div class="flex flex-col gap-4">
+                        <div class="flex flex-col gap-4 grow">
                             {event.data.image && (
                                 <figure class="m-0 flex flex-col gap-1">
                                     <img
@@ -118,7 +118,7 @@ const mapsUrl = (location: string) =>
                                     )}
                                 </figure>
                             )}
-                            <div class="grow min-w-0">
+                            <div class="flex flex-col grow min-w-0">
                                 <h3 class="text-xl font-semibold leading-tight mb-1">
                                     <a href={`/events/${event.id}/`} class="event-title-link">
                                         {`${formatMonthTag(displayDate)} ${event.data.title}`}
@@ -142,7 +142,7 @@ const mapsUrl = (location: string) =>
                                     <span class="opacity-70" aria-hidden="true"></span>
                                     <span>{event.data.price === '0' ? 'Free! All experience levels welcome' : `$${event.data.price}`}</span>
                                 </div>
-                                <div class="flex flex-wrap gap-2 pt-4 border-t border-signal/20">
+                                <div class="flex flex-wrap gap-2 mt-auto pt-4 border-t border-signal/20">
                                     <a
                                         href={`/events/${event.id}.ics`}
                                         class="btn no-underline"
@@ -223,6 +223,14 @@ const mapsUrl = (location: string) =>
 <style>
     wa-card {
         --spacing: 1.25rem;
+    }
+
+    /* Cards in a row share a height: let the body fill it so the action bar
+       sits at the bottom */
+    wa-card::part(body) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
     .event-title-link {
