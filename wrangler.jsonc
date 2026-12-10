@@ -29,8 +29,9 @@
             //     verified Email Routing destination address, which Email
             //     Service sends to for free on any plan. A secret so a
             //     personal address stays out of the repo.
-            //   CONTACT_TO (optional): the inbox for contact-form messages,
-            //     same rules as SIGNUP_TO. Unset, messages go to SIGNUP_TO.
+            //   CONTACT_TO (optional): comma-separated inboxes for
+            //     contact-form messages, each following the SIGNUP_TO rules.
+            //     Unset, messages go to SIGNUP_TO.
             "vars": {
                 // Must be on a domain with Email Routing enabled.
                 "SIGNUP_FROM": "signup@synthnight.com",

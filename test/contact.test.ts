@@ -224,6 +224,40 @@ describe('handleContact', () => {
         })
     })
 
+    it('sends separately to each address in a CONTACT_TO list', async () => {
+        const email = stubEmail()
+        const res = await handleContact(
+            contactRequest(valid),
+            {
+                ...env,
+                CONTACT_EMAIL: email,
+                CONTACT_TO: 'a@example.com, b@example.com,',
+            },
+            stubFetch(),
+        )
+        expect(res.status).toBe(200)
+        expect(email.send.mock.calls.map(([sent]) => sent.to)).toEqual([
+            'a@example.com',
+            'b@example.com',
+        ])
+    })
+
+    it('succeeds when at least one recipient gets the message', async () => {
+        const email = stubEmail()
+        email.send.mockRejectedValueOnce(new Error('unverified'))
+        const res = await handleContact(
+            contactRequest(valid),
+            {
+                ...env,
+                CONTACT_EMAIL: email,
+                CONTACT_TO: 'a@example.com,b@example.com',
+            },
+            stubFetch(),
+        )
+        expect(res.status).toBe(200)
+        expect(email.send).toHaveBeenCalledTimes(2)
+    })
+
     it('falls back to SIGNUP_TO when CONTACT_TO is unset', async () => {
         const email = stubEmail()
         await handleContact(

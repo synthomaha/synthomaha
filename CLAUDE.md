@@ -93,7 +93,8 @@ The email signup posts to Netlify Forms on the Netlify build. When `PUBLIC_TURNS
 
 The contact form posts to `/api/contact` (`src/lib/contact.ts`): rate limited
 per IP by the `CONTACT_RATE_LIMIT` binding, Turnstile-verified, then mailed to
-`CONTACT_TO` (falling back to `SIGNUP_TO`) through the `CONTACT_EMAIL` binding.
+each address in the comma-separated `CONTACT_TO` (falling back to `SIGNUP_TO`)
+through the `CONTACT_EMAIL` binding.
 It is not wired to Netlify Forms; without `PUBLIC_TURNSTILE_SITE_KEY` the page
 links to synthnight.com/contact/ instead.
 

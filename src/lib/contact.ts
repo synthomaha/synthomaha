@@ -25,7 +25,10 @@ export interface RateLimitBinding {
 export interface ContactEnv {
     CONTACT_EMAIL?: SendEmailBinding
     CONTACT_FROM?: string
-    /** Falls back to SIGNUP_TO, so one verified inbox can take both. */
+    /**
+     * Comma-separated verified addresses. Falls back to SIGNUP_TO, so one
+     * verified inbox can take both.
+     */
     CONTACT_TO?: string
     SIGNUP_TO?: string
     CONTACT_RATE_LIMIT?: RateLimitBinding
@@ -85,9 +88,15 @@ export function buildContactEmail(
     }
 }
 
+const parseRecipients = (list: string | undefined) =>
+    (list ?? '')
+        .split(',')
+        .map((address) => address.trim())
+        .filter(Boolean)
+
 /**
  * Contact form: rate limits per IP, verifies Turnstile, then emails the
- * message to the site owner through Cloudflare Email Service (the
+ * message to each recipient through Cloudflare Email Service (the
  * `send_email` binding) with the visitor as reply-to. Nothing is stored.
  */
 export async function handleContact(
@@ -130,21 +139,29 @@ export async function handleContact(
     })
     if (!verified) return json({ ok: false, error: 'verification failed' }, 403)
 
-    const to = env.CONTACT_TO || env.SIGNUP_TO
-    if (!env.CONTACT_EMAIL || !env.CONTACT_FROM || !to) {
+    const recipients = parseRecipients(env.CONTACT_TO || env.SIGNUP_TO)
+    const { CONTACT_EMAIL: mailer, CONTACT_FROM: from } = env
+    if (!mailer || !from || recipients.length === 0) {
         // Our own misconfiguration, not an upstream failure, so 500.
         console.error('contact: missing email configuration')
         return json({ ok: false, error: 'server misconfigured' }, 500)
     }
 
-    try {
-        await env.CONTACT_EMAIL.send(
-            buildContactEmail(parsed.data, env.CONTACT_FROM, to),
-        )
-    } catch (err) {
+    // One send per recipient, so an unverified address doesn't block the rest
+    // and recipients don't see each other's addresses.
+    const results = await Promise.allSettled(
+        recipients.map(async (to) =>
+            mailer.send(buildContactEmail(parsed.data, from, to)),
+        ),
+    )
+    const failures = results.filter((result) => result.status === 'rejected')
+    for (const { reason } of failures) {
         // Email Service errors carry a `code` such as E_RECIPIENT_NOT_ALLOWED.
-        const code = (err as { code?: unknown } | null)?.code
-        console.error('contact: email send failed', code, err)
+        const code = (reason as { code?: unknown } | null)?.code
+        console.error('contact: email send failed', code, reason)
+    }
+    // Success if anyone got it; a retry would send them a duplicate.
+    if (failures.length === recipients.length) {
         return json({ ok: false, error: 'email delivery failed' }, 502)
     }
 
