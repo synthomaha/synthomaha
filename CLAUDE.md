@@ -61,7 +61,8 @@ Netlify Forms on Netlify, the Worker in `src/worker.ts` on Cloudflare.
 ### Pages
 
 - `/` - home: about section, events calendar, musician profiles, email signup
-- `/events/` - event listings (static generation from content collection)
+- `/events/<id>/` - shareable permalink for one event, with link-preview (Open Graph) tags; event cards link here and their Share button shares it
+- `/events/<id>.ics` - single-event calendar file
 - `/events.ics` - iCal feed for calendar subscriptions
 - `/contact/` - contact form (Cloudflare build only; the Netlify build links to synthnight.com/contact/)
 
