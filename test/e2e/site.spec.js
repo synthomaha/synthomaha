@@ -22,15 +22,19 @@ test('nav links point to expected sections and those sections exist', async ({
     const nav = page.locator('nav')
     await expect(nav.getByRole('link', { name: /Events/i })).toHaveAttribute(
         'href',
-        '#events',
+        '/#events',
     )
     await expect(nav.getByRole('link', { name: /Patch In/i })).toHaveAttribute(
         'href',
-        '#signup',
+        '/#signup',
     )
     await expect(nav.getByRole('link', { name: /Musicians/i })).toHaveAttribute(
         'href',
-        '#musicians',
+        '/#musicians',
+    )
+    await expect(nav.getByRole('link', { name: /Contact/i })).toHaveAttribute(
+        'href',
+        '/contact/',
     )
 
     await expect(page.locator('section#events')).toBeAttached()
@@ -260,6 +264,24 @@ test('nav does not overflow at 375px', async ({ page }) => {
         (el) => el.scrollWidth > el.clientWidth,
     )
     expect(overflowing).toBe(false)
+})
+
+test('nav jacks use four distinct colors', async ({ page }) => {
+    await page.goto('/')
+    const classes = await page
+        .locator('nav li .jack')
+        .evaluateAll((els) => els.map((el) => el.className))
+    expect(classes).toHaveLength(4)
+    expect(new Set(classes).size).toBe(4)
+})
+
+test('contact page loads and marks its nav link current', async ({ page }) => {
+    const response = await page.goto('/contact/')
+    expect(response.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contact')
+    await expect(
+        page.locator('nav').getByRole('link', { name: /Contact/i }),
+    ).toHaveAttribute('aria-current', 'page')
 })
 
 test('email signup input has an accessible name', async ({ page }) => {

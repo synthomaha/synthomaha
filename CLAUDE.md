@@ -63,6 +63,7 @@ Netlify Forms on Netlify, the Worker in `src/worker.ts` on Cloudflare.
 - `/` - home: about section, events calendar, musician profiles, email signup
 - `/events/` - event listings (static generation from content collection)
 - `/events.ics` - iCal feed for calendar subscriptions
+- `/contact/` - contact form (Cloudflare build only; the Netlify build links to synthnight.com/contact/)
 
 ### Content model
 
@@ -83,10 +84,18 @@ Zod schemas live in `src/content.config.ts`.
 - `src/components/MusicianProfiles.astro` - musician grid
 - `src/components/MusicianCard.astro` - individual musician card
 - `src/components/EmailSignupForm.tsx` - React email signup (Netlify Forms on Netlify, Worker plus Turnstile on Cloudflare)
+- `src/components/ContactForm.tsx` - React contact form (Worker plus Turnstile)
+- `src/components/turnstile.tsx` - shared lazy Turnstile hook and widget slot for both forms
 
 ### Forms
 
 The email signup posts to Netlify Forms on the Netlify build. When `PUBLIC_TURNSTILE_SITE_KEY` is set at build time (the Cloudflare build), it renders a Turnstile widget and posts to the Worker endpoint `/api/signup` instead (`src/worker.ts`). The hidden static form in `index.astro` supports Netlify build-time detection.
+
+The contact form posts to `/api/contact` (`src/lib/contact.ts`): rate limited
+per IP by the `CONTACT_RATE_LIMIT` binding, Turnstile-verified, then mailed to
+`CONTACT_TO` (falling back to `SIGNUP_TO`) through the `CONTACT_EMAIL` binding.
+It is not wired to Netlify Forms; without `PUBLIC_TURNSTILE_SITE_KEY` the page
+links to synthnight.com/contact/ instead.
 
 ### Headers
 

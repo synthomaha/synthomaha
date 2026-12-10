@@ -6,6 +6,7 @@ export async function GET() {
 ## Pages
 
 - [SynthOmaha](https://synthomaha.net/): Home page with about section, upcoming events, musician profiles, and email signup.
+- [Contact](https://synthomaha.net/contact/): Contact form for messages to the organizers.
 
 This file is advertised via an HTTP \`Link: </llms.txt>; rel="service-doc"\` response header.
 `

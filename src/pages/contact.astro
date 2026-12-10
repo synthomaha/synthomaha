@@ -1,0 +1,21 @@
+---
+import ContactForm from '../components/ContactForm'
+import Layout from '../layouts/Layout.astro'
+import { jackColorClass } from '../utils/jackColors'
+---
+
+<Layout title="Contact - SynthOmaha">
+    <section class="py-6 mb-4">
+        <div class="flex items-center gap-3 mb-6">
+            <span class={`jack ${jackColorClass(3)}`} aria-hidden="true"></span>
+            <h1 class="text-3xl font-bold">Contact</h1>
+        </div>
+
+        <p class="mb-6">
+            Want to play a jam, host an event, or ask about something? Send us a
+            message.
+        </p>
+
+        <ContactForm client:load />
+    </section>
+</Layout>

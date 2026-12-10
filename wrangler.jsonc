@@ -9,7 +9,8 @@
     // here (it held the synthnight.com route error, code 10082).
     "account_id": "305f9a617cbd47585f6c122f9ca166d0",
     "compatibility_date": "2026-11-01",
-    // Handles POST /api/signup (Turnstile + Email Service); everything else is static.
+    // Handles POST /api/signup and /api/contact (Turnstile + Email Service);
+    // everything else is static.
     "main": "src/worker.ts",
     "assets": {
         "directory": "./dist",
@@ -28,16 +29,32 @@
             //     verified Email Routing destination address, which Email
             //     Service sends to for free on any plan. A secret so a
             //     personal address stays out of the repo.
+            //   CONTACT_TO (optional): the inbox for contact-form messages,
+            //     same rules as SIGNUP_TO. Unset, messages go to SIGNUP_TO.
             "vars": {
                 // Must be on a domain with Email Routing enabled.
                 "SIGNUP_FROM": "signup@synthnight.com",
+                "CONTACT_FROM": "contact@synthnight.com",
                 "TURNSTILE_HOSTNAMES": "synthnight.com, synthomaha.net"
             },
             // Cloudflare Email Service. Without an onboarded sending domain it
             // can only reach verified destination addresses, so it cannot be
             // abused to mail arbitrary people. Bindings are not inherited by
             // environments, so this lives under env.prod only.
-            "send_email": [{ "name": "SIGNUP_EMAIL" }],
+            "send_email": [
+                { "name": "SIGNUP_EMAIL" },
+                { "name": "CONTACT_EMAIL" }
+            ],
+            // Contact-form flood guard, per client IP. Workers Rate Limiting
+            // needs no provisioning and stores nothing; the period can only
+            // be 10 or 60 seconds. namespace_id is any account-unique number.
+            "ratelimits": [
+                {
+                    "name": "CONTACT_RATE_LIMIT",
+                    "namespace_id": "1001",
+                    "simple": { "limit": 3, "period": 60 }
+                }
+            ],
             // synthnight.com is the trial domain for Cloudflare; synthomaha.net
             // stays on Netlify and is not routed here.
             // To roll back a bad deploy: `wrangler rollback --env prod`.
