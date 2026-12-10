@@ -1,0 +1,43 @@
+---
+import type { CollectionEntry } from 'astro:content'
+import { getCollection } from 'astro:content'
+import type { GetStaticPaths } from 'astro'
+import EventCalendar from '../../../components/EventCalendar.astro'
+import Layout from '../../../layouts/Layout.astro'
+import { jackColorClass } from '../../../utils/jackColors'
+
+// A shareable permalink for one event: /events/<id>/
+export const getStaticPaths: GetStaticPaths = async () => {
+    const events = await getCollection('events')
+    return events.map((event) => ({
+        params: { slug: event.id },
+        props: { event },
+    }))
+}
+
+interface Props {
+    event: CollectionEntry<'events'>
+}
+
+const { event } = Astro.props
+const { title, description, location, image } = event.data
+---
+
+<Layout
+    title={`${title} - SynthOmaha`}
+    description={`${description.trim()} (${location})`}
+    image={image}
+>
+    <section class="py-6">
+        <div class="flex items-center gap-3 mb-6">
+            <span class={`jack ${jackColorClass(1)}`} aria-hidden="true"></span>
+            <h1 class="text-2xl! font-bold">{title}</h1>
+        </div>
+        <div class="max-w-2xl">
+            <EventCalendar eventId={event.id} />
+        </div>
+        <p class="mt-6">
+            <a href="/#events">All upcoming events</a>
+        </p>
+    </section>
+</Layout>
