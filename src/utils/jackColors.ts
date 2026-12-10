@@ -2,6 +2,7 @@ const JACK_COLOR_CLASSES = [
     'jack--pink',
     'jack--green',
     'jack--purple',
+    'jack--amber',
 ] as const
 
 export function jackColorClass(index: number): string {

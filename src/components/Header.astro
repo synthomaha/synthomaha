@@ -8,6 +8,7 @@ const navItems: { linkText: string; href: string; isCta?: boolean }[] = [
     { linkText: 'Patch In', href: `${base}#signup`, isCta: true },
     { linkText: 'Events', href: `${base}#events` },
     { linkText: 'Musicians', href: `${base}#musicians` },
+    { linkText: 'Contact', href: '/contact/' },
 ]
 ---
 
@@ -34,6 +35,7 @@ const navItems: { linkText: string; href: string; isCta?: boolean }[] = [
                             />
                             <a
                                 href={item.href}
+                                aria-current={Astro.url.pathname === item.href ? 'page' : undefined}
                                 class:list={[
                                     'no-underline inline-block w-full text-center px-2 py-1.5 text-base  tracking-wide uppercase rounded transition-colors sm:w-auto',
                                     item.isCta

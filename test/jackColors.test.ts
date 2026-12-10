@@ -8,9 +8,9 @@ describe('jackColorClass', () => {
     })
 
     test('cycles back to the first color after exhausting the palette', () => {
-        const palette = [0, 1, 2].map(jackColorClass)
-        expect(jackColorClass(3)).toBe(palette[0])
-        expect(jackColorClass(4)).toBe(palette[1])
+        const palette = [0, 1, 2, 3].map(jackColorClass)
+        expect(jackColorClass(4)).toBe(palette[0])
+        expect(jackColorClass(5)).toBe(palette[1])
     })
 
     test('uses every color in the palette, each distinct', () => {
@@ -18,7 +18,12 @@ describe('jackColorClass', () => {
             Array.from({ length: 12 }, (_, i) => jackColorClass(i)),
         )
         expect(seen).toEqual(
-            new Set(['jack--pink', 'jack--green', 'jack--purple']),
+            new Set([
+                'jack--pink',
+                'jack--green',
+                'jack--purple',
+                'jack--amber',
+            ]),
         )
     })
 })

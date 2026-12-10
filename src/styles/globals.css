@@ -22,6 +22,7 @@
     --color-jack-pink: #ec4899;
     --color-jack-purple: #a855f7;
     --color-jack-green: #22c55e;
+    --color-jack-amber: #f59e0b;
 }
 
 @layer base {
@@ -200,6 +201,10 @@ wa-card > * {
 
     .jack--green {
         background: var(--color-jack-green);
+    }
+
+    .jack--amber {
+        background: var(--color-jack-amber);
     }
 
     /* Jack-style form field: a socket you patch input into, not a generic dark input */
