@@ -1,3 +1,4 @@
+import { json, readLimitedForm } from './http'
 import {
     SIGNUP_HONEYPOT_FIELD,
     SIGNUP_TURNSTILE_ACTION,
@@ -35,49 +36,6 @@ export interface SignupEnv {
     TURNSTILE_HOSTNAMES?: string
 }
 
-function json(body: Record<string, unknown>, status: number): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { 'Content-Type': 'application/json' },
-    })
-}
-
-/**
- * Reads at most `limit` bytes of the body before parsing it, so an
- * unauthenticated client cannot make the Worker buffer a huge payload.
- * Checks Content-Length first, then counts bytes while streaming, which also
- * covers chunked bodies sent without a Content-Length.
- */
-async function readLimitedBody(
-    request: Request,
-    limit: number,
-): Promise<Uint8Array<ArrayBuffer> | 'too-large'> {
-    const declared = Number(request.headers.get('Content-Length'))
-    if (Number.isFinite(declared) && declared > limit) return 'too-large'
-    if (!request.body) return new Uint8Array(new ArrayBuffer(0))
-
-    const reader = request.body.getReader()
-    const chunks: Uint8Array[] = []
-    let size = 0
-    for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        size += value.byteLength
-        if (size > limit) {
-            await reader.cancel()
-            return 'too-large'
-        }
-        chunks.push(value)
-    }
-    const out = new Uint8Array(new ArrayBuffer(size))
-    let offset = 0
-    for (const chunk of chunks) {
-        out.set(chunk, offset)
-        offset += chunk.byteLength
-    }
-    return out
-}
-
 /**
  * Mailing list signup: verifies Turnstile, then emails the signup to the
  * list owner through Cloudflare Email Service (the `send_email` binding).
@@ -96,21 +54,8 @@ export async function handleSignup(
         })
     }
 
-    const body = await readLimitedBody(request, MAX_SIGNUP_BODY_BYTES)
-    if (body === 'too-large') {
-        return json({ ok: false, error: 'request too large' }, 413)
-    }
-
-    let form: FormData
-    try {
-        form = await new Response(body, {
-            headers: {
-                'Content-Type': request.headers.get('Content-Type') ?? '',
-            },
-        }).formData()
-    } catch {
-        return json({ ok: false, error: 'bad request' }, 400)
-    }
+    const form = await readLimitedForm(request, MAX_SIGNUP_BODY_BYTES)
+    if (form instanceof Response) return form
 
     // Honeypot: bots fill the hidden field. Pretend success and send nothing.
     if (String(form.get(SIGNUP_HONEYPOT_FIELD) ?? '').trim() !== '') {

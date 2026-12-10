@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react'
+
+// Set at build time by the Cloudflare build only. Without it (the Netlify
+// build) there is no Worker to post to and no challenge to render.
+export const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as
+    | string
+    | undefined
+
+const TURNSTILE_SRC =
+    'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+
+type TurnstileApi = {
+    render: (
+        container: HTMLElement,
+        options: {
+            sitekey: string
+            action: string
+            callback: (token: string) => void
+            'expired-callback': () => void
+            'error-callback': () => boolean | undefined
+        },
+    ) => string
+    reset: (widgetId?: string) => void
+    remove: (widgetId?: string) => void
+}
+
+type TurnstileWindow = Window & { turnstile?: TurnstileApi }
+
+// One load per page, shared by every mount. Listening for 'load' on a script
+// tag that already fired it would wait forever, so remounts reuse this promise
+// instead of re-attaching listeners.
+let turnstileLoad: Promise<TurnstileApi> | undefined
+
+function loadTurnstile(): Promise<TurnstileApi> {
+    const w = window as TurnstileWindow
+    if (w.turnstile) return Promise.resolve(w.turnstile)
+    if (turnstileLoad) return turnstileLoad
+    turnstileLoad = new Promise<TurnstileApi>((resolve, reject) => {
+        // A tag left over from an earlier failed load never fires again.
+        for (const tag of document.querySelectorAll(
+            `script[src="${TURNSTILE_SRC}"]`,
+        )) {
+            tag.remove()
+        }
+        const script = document.createElement('script')
+        script.addEventListener('load', () => {
+            if (w.turnstile) resolve(w.turnstile)
+            else reject(new Error('turnstile missing'))
+        })
+        script.addEventListener('error', () =>
+            reject(new Error('turnstile failed to load')),
+        )
+        script.src = TURNSTILE_SRC
+        script.async = true
+        document.head.appendChild(script)
+    }).catch((err: unknown) => {
+        // Let a later mount try again.
+        turnstileLoad = undefined
+        throw err
+    })
+    return turnstileLoad
+}
+
+const CHALLENGE_FAILED =
+    'The spam check could not complete. Try again, or reload the page. Privacy extensions can block it.'
+const CHALLENGE_LOAD_FAILED =
+    'Could not load the spam check. Reload the page and try again. Privacy extensions can block it.'
+
+/**
+ * A Turnstile challenge that loads only once `want()` is called (the visitor
+ * starts on the form), so passers-by never see or fetch it. Render a
+ * `<div ref={widgetRef} />` while `wanted` is true.
+ */
+export function useTurnstile(action: string) {
+    const [token, setToken] = useState('')
+    // Shown while the challenge is failing, so a disabled submit button never
+    // sits there without an explanation.
+    const [error, setError] = useState('')
+    const [wanted, setWanted] = useState(false)
+    const widgetRef = useRef<HTMLDivElement>(null)
+    const widgetId = useRef<string | undefined>(undefined)
+
+    const want = () => {
+        if (TURNSTILE_SITE_KEY) setWanted(true)
+    }
+
+    useEffect(() => {
+        if (!TURNSTILE_SITE_KEY || !wanted) return
+        let cancelled = false
+        loadTurnstile()
+            .then((turnstile) => {
+                if (cancelled || !widgetRef.current || widgetId.current) return
+                widgetId.current = turnstile.render(widgetRef.current, {
+                    sitekey: TURNSTILE_SITE_KEY,
+                    action,
+                    callback: (next) => {
+                        setError('')
+                        setToken(next)
+                    },
+                    // Turnstile refreshes expired tokens on its own.
+                    'expired-callback': () => setToken(''),
+                    'error-callback': () => {
+                        setToken('')
+                        setError(CHALLENGE_FAILED)
+                        // Tells Turnstile the error was handled.
+                        return true
+                    },
+                })
+            })
+            .catch(() => {
+                if (!cancelled) setError(CHALLENGE_LOAD_FAILED)
+            })
+        return () => {
+            cancelled = true
+            const id = widgetId.current
+            widgetId.current = undefined
+            if (id) (window as TurnstileWindow).turnstile?.remove(id)
+        }
+    }, [wanted, action])
+
+    const retry = () => {
+        const w = window as TurnstileWindow
+        if (widgetId.current && w.turnstile) {
+            setError('')
+            w.turnstile.reset(widgetId.current)
+        } else {
+            // The script never loaded, so start over.
+            window.location.reload()
+        }
+    }
+
+    /** A token is single use: call after every submit. */
+    const reset = () => {
+        setToken('')
+        const w = window as TurnstileWindow
+        if (widgetId.current) w.turnstile?.reset(widgetId.current)
+    }
+
+    return { token, error, wanted, want, widgetRef, retry, reset }
+}
+
+/** The widget slot, a no-JavaScript notice and the challenge error, if any. */
+export function TurnstileSlot({
+    challenge,
+    id,
+    noscript,
+}: {
+    challenge: ReturnType<typeof useTurnstile>
+    id: string
+    /** Says what the visitor cannot do without JavaScript. */
+    noscript: string
+}) {
+    return (
+        <>
+            {challenge.wanted && <div ref={challenge.widgetRef} id={id} />}
+            {/* The spam check needs JavaScript, so without it the submit
+                button stays disabled. Say why. */}
+            <noscript>
+                <p className="p-3 bg-red-500/20 border border-red-500 rounded text-red-300 text-sm">
+                    {noscript}
+                </p>
+            </noscript>
+            {challenge.error && (
+                <div
+                    role="alert"
+                    className="p-3 bg-red-500/20 border border-red-500 rounded text-red-300 text-sm flex flex-wrap items-center gap-2"
+                >
+                    <span>{challenge.error}</span>
+                    <button
+                        type="button"
+                        onClick={challenge.retry}
+                        className="underline hover:no-underline"
+                    >
+                        Try again
+                    </button>
+                </div>
+            )}
+        </>
+    )
+}
