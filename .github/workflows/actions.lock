@@ -6,7 +6,7 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'oven-sh/setup-bun@v2.2.0'
-        - 'taraxvoid/voidflow@v1.14.0'
+        - 'taraxvoid/voidflow@v1.15.0'
     '.github/workflows/deps-review.lock.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333'
@@ -67,9 +67,9 @@ dependencies:
         commit: 'sha1-0c5077e51419868618aeaa5fe8019c62421857d6'
         owner_id: 108928776
         repo_id: 512644635
-    'taraxvoid/voidflow@v1.14.0':
-        ref: 'v1.14.0'
-        commit: 'sha1-aebef91b0e55af6eb1252fd69a7986c257364464'
+    'taraxvoid/voidflow@v1.15.0':
+        ref: 'v1.15.0'
+        commit: 'sha1-6b7503d6ba58608c1251753165f5331829584a38'
         owner_id: 1711810
         repo_id: 1360573693
         uses:
