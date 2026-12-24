@@ -39,9 +39,7 @@ export interface ContactEnv {
 export type ContactInput = { name?: string; email: string; message: string }
 
 export type ParsedContact =
-    | { kind: 'ok'; data: ContactInput }
-    | { kind: 'bot' }
-    | { kind: 'invalid' }
+    { kind: 'ok'; data: ContactInput } | { kind: 'bot' } | { kind: 'invalid' }
 
 const field = (form: FormData, key: string) => {
     const value = form.get(key)
