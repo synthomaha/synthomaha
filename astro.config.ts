@@ -2,6 +2,7 @@ import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
+import icon from 'astro-icon'
 
 export default defineConfig({
     site: 'https://synthomaha.net',
@@ -23,5 +24,5 @@ export default defineConfig({
             brotliSize: false,
         },
     },
-    integrations: [react(), sitemap()],
+    integrations: [react(), sitemap(), icon()],
 })

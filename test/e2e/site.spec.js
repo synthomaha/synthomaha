@@ -44,7 +44,7 @@ test('nav links point to expected sections and those sections exist', async ({
 
 test('musician cards render', async ({ page }) => {
     await page.goto('/')
-    const cards = page.locator('#musicians wa-card')
+    const cards = page.locator('#musicians .card')
     expect(await cards.count()).toBeGreaterThan(0)
 })
 
@@ -63,7 +63,7 @@ test('musician social links have rel=noopener noreferrer', async ({ page }) => {
 test('event cards render with calendar download links', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.goto('/')
-    const cards = page.locator('#events wa-card[data-event-date]')
+    const cards = page.locator('#events .card[data-event-date]')
     expect(await cards.count()).toBeGreaterThan(0)
     const addToCalendar = cards
         .first()
@@ -77,7 +77,7 @@ test('recurring events show only their next single occurrence', async ({
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.goto('/')
     const titles = await page
-        .locator('#events wa-card[data-event-date]:not([hidden]) h3')
+        .locator('#events .card[data-event-date]:not([hidden]) h3')
         .allTextContents()
     const baseTitles = titles.map((t) => t.replace(/^\{[A-Za-z]+\}\s*/, ''))
     expect(new Set(baseTitles).size).toBe(baseTitles.length)
@@ -90,7 +90,7 @@ test('event titles are prefixed with the month of their occurrence', async ({
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.goto('/')
     const titles = await page
-        .locator('#events wa-card[data-event-date] h3')
+        .locator('#events .card[data-event-date] h3')
         .allTextContents()
     // Month names come from Intl, matching EventCalendar's `month: 'long'`.
     // ("May" is only 3 letters, so a length-based check doesn't work.)
@@ -108,7 +108,7 @@ test('event cards lay out in two columns on wide viewports', async ({
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
-    const cards = page.locator('#events wa-card[data-event-date]:not([hidden])')
+    const cards = page.locator('#events .card[data-event-date]:not([hidden])')
     const count = await cards.count()
     expect(count).toBeGreaterThanOrEqual(2)
     const firstBox = await cards.nth(0).boundingBox()
@@ -126,7 +126,7 @@ test('past events are hidden, future events visible', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-07-01T12:00:00'))
     await page.goto('/')
     await expect(
-        page.locator('wa-card[data-event-date="2026-06-29"]'),
+        page.locator('.card[data-event-date="2026-06-29"]'),
     ).toHaveAttribute('hidden', '')
 })
 
@@ -135,7 +135,7 @@ test('shows no-events message when all events are in the past', async ({
 }) => {
     await page.clock.setFixedTime(new Date('2030-01-01T12:00:00'))
     await page.goto('/')
-    const cards = page.locator('#events wa-card[data-event-date]')
+    const cards = page.locator('#events .card[data-event-date]')
     const count = await cards.count()
     for (let i = 0; i < count; i++) {
         await expect(cards.nth(i)).toHaveAttribute('hidden', '')
@@ -151,7 +151,7 @@ test('shows all events when all are in the future', async ({ page }) => {
     await page.goto('/')
     // Later occurrences of a recurring event stay hidden behind its next one
     const cards = page.locator(
-        '#events wa-card[data-event-date]:not([data-event-series])',
+        '#events .card[data-event-date]:not([data-event-series])',
     )
     const count = await cards.count()
     for (let i = 0; i < count; i++) {
@@ -168,11 +168,11 @@ test('recurring event rolls to its next occurrence after the built one passes', 
 }) => {
     await page.goto('/')
     const series = await page
-        .locator('#events wa-card[data-event-series]')
+        .locator('#events .card[data-event-series]')
         .first()
         .getAttribute('data-event-series')
     const occurrences = page.locator(
-        `#events wa-card[data-event-series="${series}"]`,
+        `#events .card[data-event-series="${series}"]`,
     )
     const firstDate = await occurrences.first().getAttribute('data-event-date')
     const secondDate = await occurrences.nth(1).getAttribute('data-event-date')
@@ -217,7 +217,7 @@ test('musician cards stack vertically at 375px (image above text)', async ({
 }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/')
-    const card = page.locator('#musicians wa-card').first()
+    const card = page.locator('#musicians .card').first()
     const img = card.locator('img').first()
     const name = card.locator('.text-ink-bright').first()
     const imgBox = await img.boundingBox()
@@ -231,7 +231,7 @@ test('musician card text does not overflow its container at 375px', async ({
 }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/')
-    const cards = page.locator('#musicians wa-card')
+    const cards = page.locator('#musicians .card')
     const count = await cards.count()
     for (let i = 0; i < count; i++) {
         const textContainer = cards.nth(i).locator('.min-w-0')
@@ -246,7 +246,7 @@ test('event cards do not overflow at 375px', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/')
-    const cards = page.locator('#events wa-card[data-event-date]:not([hidden])')
+    const cards = page.locator('#events .card[data-event-date]:not([hidden])')
     const count = await cards.count()
     for (let i = 0; i < count; i++) {
         const overflowing = await cards
@@ -307,7 +307,7 @@ test('event cards link their title to the event permalink', async ({
 }) => {
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.goto('/')
-    const card = page.locator('#events wa-card[data-event-date]').first()
+    const card = page.locator('#events .card[data-event-date]').first()
     await expect(card.locator('h3 a')).toHaveAttribute(
         'href',
         /^\/events\/[^/]+\/$/,
@@ -327,7 +327,7 @@ test('share button copies the event permalink when there is no share sheet', asy
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:00'))
     await page.goto('/')
     const card = page
-        .locator('#events wa-card[data-event-date]:not([hidden])')
+        .locator('#events .card[data-event-date]:not([hidden])')
         .first()
     const permalink = await card.locator('h3 a').getAttribute('href')
     // Located by attribute: the accessible name changes once it's clicked
@@ -346,7 +346,7 @@ test('event permalink page shows the event with link previews', async ({
     const response = await page.goto('/events/monthly-jam-recurring-jakes/')
     expect(response.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText(/Open Jam at Jake's/)
-    const visible = page.locator('wa-card[data-event-date]:not([hidden])')
+    const visible = page.locator('.card[data-event-date]:not([hidden])')
     await expect(visible).toHaveCount(1)
     await expect(
         visible.getByRole('link', { name: /Add To Calendar/i }),
@@ -366,7 +366,7 @@ test('event permalink page still shows a past event, marked as past', async ({
     await page.clock.setFixedTime(new Date('2030-01-01T12:00:00'))
     await page.goto('/events/june-29-2026/')
     await expect(
-        page.locator('wa-card[data-event-date]:not([hidden])'),
+        page.locator('.card[data-event-date]:not([hidden])'),
     ).toHaveCount(1)
     await expect(page.locator('#past-event-message')).toBeVisible()
     await expect(page.locator('#no-events-message')).toBeHidden()

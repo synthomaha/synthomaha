@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components'
 import Layout from '../layouts/Layout.astro'
 import { jackColorClass } from '../utils/jackColors'
 ---
@@ -16,10 +17,10 @@ import { jackColorClass } from '../utils/jackColors'
 
         <div class="flex flex-wrap gap-3 mt-6">
             <a href="/" class="btn no-underline">
-                <wa-icon name="house" aria-hidden="true"></wa-icon> Back to Home
+                <Icon name="fa7-solid:house" class="icon" aria-hidden="true" /> Back to Home
             </a>
             <a href="/#events" class="btn no-underline">
-                <wa-icon name="calendar" aria-hidden="true"></wa-icon> Upcoming Events
+                <Icon name="fa7-solid:calendar" class="icon" aria-hidden="true" /> Upcoming Events
             </a>
         </div>
     </section>
