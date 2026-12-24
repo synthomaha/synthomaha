@@ -112,7 +112,7 @@ jobs:
         permissions:
             contents: read
         concurrency:
-            group: deploy-cloudflare-prod
+            group: deploy-prod
             cancel-in-progress: false
         steps:
             - uses: actions/checkout@v7.0.1
