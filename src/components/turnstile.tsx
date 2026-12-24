@@ -15,8 +15,10 @@ type TurnstileApi = {
         options: {
             sitekey: string
             action: string
+            appearance: 'interaction-only'
             callback: (token: string) => void
             'expired-callback': () => void
+            'before-interactive-callback': () => void
             'error-callback': () => boolean | undefined
         },
     ) => string
@@ -68,8 +70,8 @@ const CHALLENGE_LOAD_FAILED =
 
 /**
  * A Turnstile challenge that loads only once `want()` is called (the visitor
- * starts on the form), so passers-by never see or fetch it. Render a
- * `<div ref={widgetRef} />` while `wanted` is true.
+ * starts on the form), so passers-by never fetch it. The widget stays hidden
+ * unless Cloudflare needs the visitor to interact with it.
  */
 export function useTurnstile(action: string) {
     const [token, setToken] = useState('')
@@ -77,6 +79,8 @@ export function useTurnstile(action: string) {
     // sits there without an explanation.
     const [error, setError] = useState('')
     const [wanted, setWanted] = useState(false)
+    // True once the widget is on screen and needs the visitor.
+    const [interactive, setInteractive] = useState(false)
     const widgetRef = useRef<HTMLDivElement>(null)
     const widgetId = useRef<string | undefined>(undefined)
 
@@ -93,6 +97,7 @@ export function useTurnstile(action: string) {
                 widgetId.current = turnstile.render(widgetRef.current, {
                     sitekey: TURNSTILE_SITE_KEY,
                     action,
+                    appearance: 'interaction-only',
                     callback: (next) => {
                         setError('')
                         setToken(next)
@@ -100,6 +105,9 @@ export function useTurnstile(action: string) {
                     // Turnstile refreshes expired tokens on its own.
                     'expired-callback': () => {
                         setToken('')
+                    },
+                    'before-interactive-callback': () => {
+                        setInteractive(true)
                     },
                     'error-callback': () => {
                         setToken('')
@@ -131,14 +139,35 @@ export function useTurnstile(action: string) {
         }
     }
 
-    /** A token is single use: call after every submit. */
+    /** A token is single use: call after a failed submit to allow a retry. */
     const reset = () => {
         setToken('')
         const w = window as TurnstileWindow
         if (widgetId.current) w.turnstile?.reset(widgetId.current)
     }
 
-    return { token, error, wanted, want, widgetRef, retry, reset }
+    /**
+     * Call after a successful submit. Removes the widget, so no new check runs
+     * until the visitor starts on the form again.
+     */
+    const finish = () => {
+        setToken('')
+        setError('')
+        setInteractive(false)
+        setWanted(false)
+    }
+
+    return {
+        token,
+        error,
+        wanted,
+        interactive,
+        want,
+        widgetRef,
+        retry,
+        reset,
+        finish,
+    }
 }
 
 /** The widget slot, a no-JavaScript notice and the challenge error, if any. */
@@ -154,7 +183,15 @@ export function TurnstileSlot({
 }) {
     return (
         <>
-            {challenge.wanted && <div ref={challenge.widgetRef} id={id} />}
+            {/* No margin while the widget is hidden, so the form's spacing
+                does not shift when the check starts. */}
+            {challenge.wanted && (
+                <div
+                    ref={challenge.widgetRef}
+                    id={id}
+                    className={challenge.interactive ? undefined : 'm-0'}
+                />
+            )}
             {/* The spam check needs JavaScript, so without it the submit
                 button stays disabled. Say why. */}
             <noscript>

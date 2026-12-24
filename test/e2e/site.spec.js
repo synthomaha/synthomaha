@@ -317,12 +317,15 @@ test('email signup button uses the patch-in label', async ({ page }) => {
 const TURNSTILE_STUB = `
     let issued = 0
     let widget
+    window.__challenges = 0
     const issue = () => {
+        window.__challenges++
         setTimeout(() => widget.callback(widget.action + '-token-' + ++issued))
     }
     window.turnstile = {
         render: (_container, options) => {
             widget = options
+            window.__appearance = options.appearance
             issue()
             return 'stub-widget'
         },
@@ -434,6 +437,17 @@ test('email signup reports an error, then subscribes on retry', async ({
     await patchIn.click()
     await expect(form).toContainText('Thanks for signing up!')
     await expect(email).toHaveValue('')
+    await expect(patchIn).toBeDisabled()
+    // Hidden unless needed, and no new check once the signup went through
+    expect(await page.evaluate(() => window.__appearance)).toBe(
+        'interaction-only',
+    )
+    expect(await page.evaluate(() => window.__challenges)).toBe(2)
+
+    // Starting over runs a fresh check
+    await email.fill('walter@example.com')
+    await expect(patchIn).toBeEnabled()
+    expect(await page.evaluate(() => window.__challenges)).toBe(3)
     expect(submissions).toEqual(
         [1, 2].map((n) => ({
             method: 'POST',
