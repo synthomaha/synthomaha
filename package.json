@@ -6,7 +6,6 @@
         "dev": "astro dev",
         "start": "astro dev",
         "stop": "astro dev stop",
-        "commit": "bunx opencommit",
         "build": "bun scripts/build.mjs",
         "preview": "astro preview",
         "deploy": "bun scripts/deploy-cloudflare.mjs",
