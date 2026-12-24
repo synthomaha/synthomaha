@@ -41,12 +41,11 @@ Enforced by Biome (`./biome.json`). Run `bun run format` to auto-fix.
 - [ ] `.astro` components: prefer Astro for static content; use React (`<... />`) only when interactivity is needed (forms, stateful widgets).
 - [ ] `client:load` / `client:idle` / `client:visible` directives are intentional and documented - don't hydrate unnecessarily.
 
-## React Components (`EmailSignupForm.tsx`)
+## React Components (`EmailSignupForm.tsx`, `ContactForm.tsx`)
 
-- [ ] Email signup uses Netlify Forms on the Netlify build and the `/api/signup` Worker on the Cloudflare build (switched by `PUBLIC_TURNSTILE_SITE_KEY`). The hidden static `<form>` in `src/pages/index.astro` must stay in sync with field changes so Netlify detects the schema at build time.
-- [ ] Form submissions degrade gracefully (the static fallback form still works without JS).
+- [ ] Forms post to the Worker (`/api/signup`, `/api/contact`) behind Turnstile; field changes stay in sync with `src/lib/`.
+- [ ] Without JavaScript the forms say why they cannot submit (`TurnstileSlot`'s notice).
 - [ ] Client-side errors are surfaced inline, not via `alert()`.
-- [ ] The Netlify build must keep working unchanged: new Cloudflare-only behavior stays behind build-time switches such as `PUBLIC_TURNSTILE_SITE_KEY` (#109).
 
 ## Styling (Tailwind CSS v4)
 
@@ -86,7 +85,7 @@ Unit tests cover new logic in `src/utils/` and any content-driven behavior. Key 
 ## Deployment
 
 - [ ] `bun run build` succeeds and `dist/` looks correct.
-- [ ] Preview deploy passes on Netlify (the Netlify bot posts a deploy URL on PRs).
+- [ ] Cloudflare preview deploy passes (CI comments the URL on the PR).
 - [ ] `wrangler.jsonc` changes dry-run cleanly: `bun run build && bunx wrangler deploy --env prod --dry-run`.
 
 ---

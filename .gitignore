@@ -29,8 +29,7 @@ docs/superpowers
 .DS_Store
 Thumbs.db
 
-# Netlify / Cloudflare
-.netlify
+# Cloudflare
 .wrangler/
 
 # Playwright

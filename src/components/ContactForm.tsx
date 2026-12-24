@@ -8,11 +8,9 @@ import {
     MAX_CONTACT_NAME,
 } from '../lib/contact-fields'
 import { SIGNUP_TURNSTILE_RESPONSE_FIELD } from '../lib/signup-fields'
-import { TURNSTILE_SITE_KEY, TurnstileSlot, useTurnstile } from './turnstile'
+import { TurnstileSlot, useTurnstile } from './turnstile'
 
-// The form posts to the Worker at /api/contact, which only the Cloudflare
-// build (synthnight.com) has. The Netlify build points visitors there.
-const CONTACT_PAGE = 'https://synthnight.com/contact/'
+// Posts to the Worker at /api/contact (src/worker.ts).
 
 type Status = 'idle' | 'loading' | 'sent' | 'error'
 
@@ -26,15 +24,6 @@ export default function ContactForm() {
     const [status, setStatus] = useState<Status>('idle')
     const [error, setError] = useState('')
     const challenge = useTurnstile(CONTACT_TURNSTILE_ACTION)
-
-    if (!TURNSTILE_SITE_KEY) {
-        return (
-            <p>
-                The contact form lives at{' '}
-                <a href={CONTACT_PAGE}>synthnight.com/contact</a>.
-            </p>
-        )
-    }
 
     if (status === 'sent') {
         return (

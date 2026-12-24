@@ -5,11 +5,10 @@ import {
     SIGNUP_TURNSTILE_ACTION,
     SIGNUP_TURNSTILE_RESPONSE_FIELD,
 } from '../lib/signup-fields'
-import { TURNSTILE_SITE_KEY, TurnstileSlot, useTurnstile } from './turnstile'
+import { TurnstileSlot, useTurnstile } from './turnstile'
 
-// When the Cloudflare build sets PUBLIC_TURNSTILE_SITE_KEY, the form posts to
-// the Worker at /api/signup behind a Turnstile challenge. Without it (the
-// Netlify build) it posts to Netlify Forms, as before.
+// Posts to the Worker at /api/signup (src/worker.ts) behind a Turnstile
+// challenge.
 
 export default function EmailSignupForm() {
     const [email, setEmail] = useState('')
@@ -21,9 +20,12 @@ export default function EmailSignupForm() {
     const [honeypot, setHoneypot] = useState('')
     const challenge = useTurnstile(SIGNUP_TURNSTILE_ACTION)
 
-    const submit = async (): Promise<Response> => {
-        if (TURNSTILE_SITE_KEY) {
-            return fetch('/api/signup', {
+    const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        setStatus('loading')
+
+        try {
+            const response = await fetch('/api/signup', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -34,23 +36,6 @@ export default function EmailSignupForm() {
                     [SIGNUP_TURNSTILE_RESPONSE_FIELD]: challenge.token,
                 }).toString(),
             })
-        }
-        return fetch('/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-                'form-name': 'signup',
-                email,
-            }).toString(),
-        })
-    }
-
-    const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault()
-        setStatus('loading')
-
-        try {
-            const response = await submit()
 
             if (response.ok) {
                 setStatus('success')
@@ -67,11 +52,11 @@ export default function EmailSignupForm() {
             setStatus('error')
             setMessage('Failed to subscribe. Please try again.')
         } finally {
-            if (TURNSTILE_SITE_KEY) challenge.reset()
+            challenge.reset()
         }
     }
 
-    const waitingForToken = Boolean(TURNSTILE_SITE_KEY) && !challenge.token
+    const waitingForToken = !challenge.token
 
     return (
         <form
@@ -79,9 +64,7 @@ export default function EmailSignupForm() {
             className="space-y-4"
             id="signup"
             name="signup"
-            data-netlify="true"
         >
-            <input type="hidden" name="form-name" value="signup" />
             <div>
                 <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -111,25 +94,21 @@ export default function EmailSignupForm() {
                 </div>
             </div>
 
-            {TURNSTILE_SITE_KEY && (
-                <>
-                    <input
-                        type="text"
-                        name={SIGNUP_HONEYPOT_FIELD}
-                        value={honeypot}
-                        onChange={(e) => setHoneypot(e.target.value)}
-                        tabIndex={-1}
-                        autoComplete="off"
-                        aria-hidden="true"
-                        className="absolute -left-[9999px] h-0 w-0 opacity-0"
-                    />
-                    <TurnstileSlot
-                        challenge={challenge}
-                        id="signup-turnstile"
-                        noscript="Signing up needs JavaScript for the spam check. Turn it on and reload the page to subscribe."
-                    />
-                </>
-            )}
+            <input
+                type="text"
+                name={SIGNUP_HONEYPOT_FIELD}
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
+            <TurnstileSlot
+                challenge={challenge}
+                id="signup-turnstile"
+                noscript="Signing up needs JavaScript for the spam check. Turn it on and reload the page to subscribe."
+            />
 
             {status === 'success' && (
                 <div className="p-3 bg-green-500/20 border border-green-500 rounded text-green-300 text-sm">

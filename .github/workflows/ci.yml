@@ -83,14 +83,12 @@ jobs:
             - if: steps.pr.outputs.deploy == 'true'
               uses: taraxvoid/voidflow/actions/bun-install@v1.17.0
 
-            # Turnstile's public always-pass test site key, so the preview
-            # renders the Worker signup form. The preview Worker has no
-            # Turnstile secret or email binding, so a signup there sends nothing.
+            # No site key, so the forms use Turnstile's test key. The preview
+            # Worker has no Turnstile secret or email binding, so a signup
+            # there sends nothing.
             - if: steps.pr.outputs.deploy == 'true'
               name: Build
               run: bun run build
-              env:
-                  PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
             - if: steps.pr.outputs.deploy == 'true' || github.event.action == 'closed'
               uses: taraxvoid/voidflow/actions/cloudflare-preview@v1.17.0
@@ -103,8 +101,7 @@ jobs:
                   status-context: deploy/preview
                   delete: ${{ github.event.action == 'closed' }}
 
-    # Cloudflare Worker deploy (trial on synthnight.com, see #109).
-    # synthomaha.net is still built and served by Netlify's git integration.
+    # Production deploy of the Cloudflare Worker (wrangler.jsonc env.prod).
     deploy:
         environment: prod
         name: Deploy (Cloudflare)
@@ -128,10 +125,9 @@ jobs:
 
             - uses: taraxvoid/voidflow/actions/bun-install@v1.17.0
 
-            # The site key is public. Setting it switches the signup form from
-            # Netlify Forms to the Worker's /api/signup behind Turnstile.
-            # Without it the build would ship the Netlify Forms variant, whose
-            # POSTs nothing on Cloudflare handles, so every signup would be lost.
+            # The site key is public. Without it the build would ship
+            # Turnstile's test key, which the Worker rejects, so every signup
+            # and contact message would be lost.
             - name: Require Turnstile site key
               env:
                   PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
