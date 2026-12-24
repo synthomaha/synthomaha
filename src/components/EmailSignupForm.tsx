@@ -38,6 +38,7 @@ export default function EmailSignupForm() {
             })
 
             if (response.ok) {
+                challenge.finish()
                 setStatus('success')
                 setMessage(
                     'Thanks for signing up! Check your email for updates.',
@@ -47,11 +48,11 @@ export default function EmailSignupForm() {
             } else {
                 setStatus('error')
                 setMessage('Something went wrong. Please try again.')
+                challenge.reset()
             }
         } catch (_error) {
             setStatus('error')
             setMessage('Failed to subscribe. Please try again.')
-        } finally {
             challenge.reset()
         }
     }

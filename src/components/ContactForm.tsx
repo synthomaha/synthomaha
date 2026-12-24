@@ -55,9 +55,11 @@ export default function ContactForm() {
                 }).toString(),
             })
             if (response.ok) {
+                challenge.finish()
                 setStatus('sent')
                 return
             }
+            challenge.reset()
             setStatus('error')
             setError(
                 response.status === 429
@@ -67,7 +69,6 @@ export default function ContactForm() {
         } catch {
             setStatus('error')
             setError('Could not send your message. Please try again.')
-        } finally {
             challenge.reset()
         }
     }
