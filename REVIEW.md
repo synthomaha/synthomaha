@@ -50,7 +50,7 @@ Enforced by Biome (`./biome.json`). Run `bun run format` to auto-fix.
 
 ## Styling (Tailwind CSS v4)
 
-- [ ] Uses the Webawesome component library (`@awesome.me/webawesome`) where appropriate.
+- [ ] Icons use `astro-icon` with the Font Awesome 7 pack (`fa7-solid:*`) and the `.icon` class, inlined at build time.
 - [ ] Does not introduce raw CSS that could be expressed via Tailwind utilities.
 - [ ] Color palette follows `src/styles/` tokens; don't hardcode colors.
 

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content'
+import { Icon } from 'astro-icon/components'
 import { getNextOccurrences } from '../utils/recurrence'
 
 // Render several upcoming occurrences per recurring event; the client script
@@ -98,7 +99,8 @@ const mapsUrl = (location: string) =>
                 data-permalink-page={eventId ? '' : undefined}
             >
                 {sortedEvents.map(({ event, displayDate, displayTime }, index) => (
-                    <wa-card
+                    <article
+                        class="card"
                         data-event-date={displayDate}
                         data-event-series={event.data.recurrence ? event.id : undefined}
                     >
@@ -127,7 +129,7 @@ const mapsUrl = (location: string) =>
                                 <p class="text-base opacity-75 mb-4">{event.data.description}</p>
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-inherit mb-4">
                                     <span class="inline-flex items-center gap-1">
-                                        <wa-icon name="calendar" aria-hidden="true"></wa-icon>
+                                        <Icon name="fa7-solid:calendar" class="icon" aria-hidden="true" />
                                         {formatDate(displayDate)} @ {formatTime(displayTime)}
                                     </span>
                                     <span class="opacity-70" aria-hidden="true"></span>
@@ -148,7 +150,7 @@ const mapsUrl = (location: string) =>
                                         class="btn no-underline"
                                         style={BTN_STYLE}
                                     >
-                                        <wa-icon name="calendar-plus" aria-hidden="true"></wa-icon> Add To Calendar
+                                        <Icon name="fa7-solid:calendar-plus" class="icon" aria-hidden="true" /> Add To Calendar
                                     </a>
                                     <button
                                         type="button"
@@ -157,13 +159,13 @@ const mapsUrl = (location: string) =>
                                         data-share-path={`/events/${event.id}/`}
                                         data-share-title={event.data.title}
                                     >
-                                        <wa-icon name="share-nodes" aria-hidden="true"></wa-icon>
+                                        <Icon name="fa7-solid:share-nodes" class="icon" aria-hidden="true" />
                                         <span data-share-label>Share</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
-                    </wa-card>
+                    </article>
                 ))}
             </div>
         )
@@ -221,18 +223,6 @@ const mapsUrl = (location: string) =>
 </script>
 
 <style>
-    wa-card {
-        --spacing: 1.25rem;
-    }
-
-    /* Cards in a row share a height: let the body fill it so the action bar
-       sits at the bottom */
-    wa-card::part(body) {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
-
     .event-title-link {
         color: inherit;
         text-decoration: none;
@@ -240,9 +230,5 @@ const mapsUrl = (location: string) =>
 
     .event-title-link:hover {
         text-decoration: underline;
-    }
-
-    wa-card[hidden] {
-        display: none !important;
     }
 </style>

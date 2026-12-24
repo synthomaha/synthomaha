@@ -88,6 +88,8 @@ Zod schemas live in `src/content.config.ts`.
 - `src/components/ContactForm.tsx` - React contact form (Worker plus Turnstile)
 - `src/components/turnstile.tsx` - shared lazy Turnstile hook and widget slot for both forms
 
+Icons are Font Awesome 7 (`@iconify-json/fa7-solid`), inlined at build time by `astro-icon`: `<Icon name="fa7-solid:calendar" class="icon" aria-hidden="true" />`. The `.icon` class in `src/styles/globals.css` sizes them from `font-size`; `.card` there styles event and musician cards.
+
 ### Forms
 
 The email signup posts to Netlify Forms on the Netlify build. When `PUBLIC_TURNSTILE_SITE_KEY` is set at build time (the Cloudflare build), it renders a Turnstile widget and posts to the Worker endpoint `/api/signup` instead (`src/worker.ts`). The hidden static form in `index.astro` supports Netlify build-time detection.
