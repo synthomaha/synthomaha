@@ -1,4 +1,13 @@
 import { expect, test } from '@playwright/test'
+import {
+    CONTACT_HONEYPOT_FIELD,
+    CONTACT_TURNSTILE_ACTION,
+} from '../../src/lib/contact-fields'
+import {
+    SIGNUP_HONEYPOT_FIELD,
+    SIGNUP_TURNSTILE_ACTION,
+    SIGNUP_TURNSTILE_RESPONSE_FIELD,
+} from '../../src/lib/signup-fields'
 
 test('home page loads with correct title', async ({ page }) => {
     const response = await page.goto('/')
@@ -297,6 +306,144 @@ test('email signup button uses the patch-in label', async ({ page }) => {
     await expect(
         page.locator('form#signup').getByRole('button', { name: /Patch In/i }),
     ).toBeVisible()
+})
+
+// ---------------------------------------------------------------------------
+// Form submissions (Turnstile and the Worker's /api/* endpoints are stubbed)
+// ---------------------------------------------------------------------------
+
+// Stands in for Turnstile's api.js. Tokens are numbered and name the action,
+// so a test can tell which widget issued one and that a retry got a fresh one.
+const TURNSTILE_STUB = `
+    let issued = 0
+    let widget
+    const issue = () => {
+        setTimeout(() => widget.callback(widget.action + '-token-' + ++issued))
+    }
+    window.turnstile = {
+        render: (_container, options) => {
+            widget = options
+            issue()
+            return 'stub-widget'
+        },
+        reset: issue,
+        remove: () => {},
+    }
+`
+
+/**
+ * Opens `path` with Turnstile stubbed and `endpoint` answering with each of
+ * `statuses` in turn. Returns the submissions the endpoint received.
+ */
+async function openForm(page, path, endpoint, statuses) {
+    const submissions = []
+    await page.route('https://challenges.cloudflare.com/**', (route) =>
+        route.fulfill({
+            contentType: 'application/javascript',
+            body: TURNSTILE_STUB,
+        }),
+    )
+    await page.route(`**${endpoint}`, (route) => {
+        const request = route.request()
+        submissions.push({
+            method: request.method(),
+            fields: Object.fromEntries(
+                new URLSearchParams(request.postData() ?? ''),
+            ),
+        })
+        return route.fulfill({ status: statuses[submissions.length - 1] })
+    })
+    await page.goto(path)
+    // Astro drops the ssr attribute once an island has hydrated
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0)
+    return submissions
+}
+
+test('contact form sends the message and confirms it', async ({ page }) => {
+    const submissions = await openForm(page, '/contact/', '/api/contact', [200])
+    const form = page.getByRole('form', { name: 'Contact' })
+    const send = form.getByRole('button', { name: 'Send Message' })
+    // No token until the visitor starts on the form
+    await expect(send).toBeDisabled()
+
+    await form.getByLabel('Name').fill('Wendy')
+    await form.getByLabel('Email').fill('wendy@example.com')
+    await form.getByLabel('Message').fill('Can I play the next jam?')
+    await send.click()
+
+    await expect(page.getByRole('status')).toContainText('Message received')
+    await expect(form).toHaveCount(0)
+    expect(submissions).toEqual([
+        {
+            method: 'POST',
+            fields: {
+                name: 'Wendy',
+                email: 'wendy@example.com',
+                message: 'Can I play the next jam?',
+                [CONTACT_HONEYPOT_FIELD]: '',
+                [SIGNUP_TURNSTILE_RESPONSE_FIELD]: `${CONTACT_TURNSTILE_ACTION}-token-1`,
+            },
+        },
+    ])
+})
+
+test('contact form keeps the message after an error and can resend it', async ({
+    page,
+}) => {
+    const submissions = await openForm(
+        page,
+        '/contact/',
+        '/api/contact',
+        [429, 500, 200],
+    )
+    const form = page.getByRole('form', { name: 'Contact' })
+    const send = form.getByRole('button', { name: 'Send Message' })
+    await form.getByLabel('Email').fill('wendy@example.com')
+    await form.getByLabel('Message').fill('Can I play the next jam?')
+
+    await send.click()
+    await expect(form.getByRole('alert')).toContainText('Too many messages')
+    await expect(form.getByLabel('Message')).toHaveValue(
+        'Can I play the next jam?',
+    )
+    await send.click()
+    await expect(form.getByRole('alert')).toContainText('Something went wrong')
+    await send.click()
+    await expect(page.getByRole('status')).toContainText('Message received')
+
+    // Tokens are single use, so every attempt needs its own
+    expect(
+        submissions.map((s) => s.fields[SIGNUP_TURNSTILE_RESPONSE_FIELD]),
+    ).toEqual([1, 2, 3].map((n) => `${CONTACT_TURNSTILE_ACTION}-token-${n}`))
+})
+
+test('email signup reports an error, then subscribes on retry', async ({
+    page,
+}) => {
+    const submissions = await openForm(page, '/', '/api/signup', [500, 200])
+    const form = page.locator('form#signup')
+    const email = form.getByRole('textbox', { name: /email/i })
+    const patchIn = form.getByRole('button', { name: 'Patch In' })
+    await expect(patchIn).toBeDisabled()
+
+    await email.fill('wendy@example.com')
+    await patchIn.click()
+    await expect(form).toContainText('Something went wrong')
+    await expect(email).toHaveValue('wendy@example.com')
+
+    await patchIn.click()
+    await expect(form).toContainText('Thanks for signing up!')
+    await expect(email).toHaveValue('')
+    expect(submissions).toEqual(
+        [1, 2].map((n) => ({
+            method: 'POST',
+            fields: {
+                email: 'wendy@example.com',
+                [SIGNUP_HONEYPOT_FIELD]: '',
+                [SIGNUP_TURNSTILE_RESPONSE_FIELD]: `${SIGNUP_TURNSTILE_ACTION}-token-${n}`,
+            },
+        })),
+    )
 })
 
 // ---------------------------------------------------------------------------
