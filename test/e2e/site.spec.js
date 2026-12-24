@@ -353,7 +353,7 @@ test('event permalink page shows the event with link previews', async ({
     ).toHaveAttribute('href', '/events/monthly-jam-recurring-jakes.ics')
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         'content',
-        /\/images\/uploads\/monthly_jam_jakes\.jpg$/,
+        /\/images\/uploads\/monthly_jam_jakes\.png$/,
     )
     await expect(
         page.locator('nav').getByRole('link', { name: /Events/i }),
