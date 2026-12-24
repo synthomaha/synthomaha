@@ -34,8 +34,8 @@
             //     Unset, messages go to SIGNUP_TO.
             "vars": {
                 // Must be on a domain with Email Routing enabled.
-                "SIGNUP_FROM": "signup@synthnight.com",
-                "CONTACT_FROM": "contact@synthnight.com",
+                "SIGNUP_FROM": "signup@synthomaha.net",
+                "CONTACT_FROM": "contact@synthomaha.net",
                 "TURNSTILE_HOSTNAMES": "synthnight.com, synthomaha.net"
             },
             // Cloudflare Email Service. Without an onboarded sending domain it
@@ -56,12 +56,14 @@
                     "simple": { "limit": 3, "period": 60 }
                 }
             ],
-            // synthnight.com is the trial domain for Cloudflare; synthomaha.net
-            // stays on Netlify and is not routed here.
+            // synthnight.com was the trial domain for Cloudflare and will 301 -> synthomaha.net as canonical domain
             // To roll back a bad deploy: `wrangler rollback --env prod`.
             // To release the domain, remove it from the Worker's Domains &
             // Routes in the dashboard as well as from this list.
-            "routes": [{ "pattern": "synthnight.com", "custom_domain": true }]
+            "routes": [
+                { "pattern": "synthnight.com", "custom_domain": true },
+                { "pattern": "synthomaha.net", "custom_domain": true }
+            ]
         },
         // PR previews: Worker "synthomaha-preview", deployed by CI's preview
         // job through voidflow's cloudflare-preview (`wrangler preview --env
