@@ -2,4 +2,4 @@
 bun = "latest"
 node = "26.14.0"
 lefthook = "2.3.1"
-jactionlint = "2.3.0"
+arbitre = "3.0.0"
