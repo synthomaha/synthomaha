@@ -22,7 +22,7 @@
         "format": "biome check --write .",
         "lint": "biome check .",
         "lint:migrate": "biome migrate --write",
-        "lint:actions": "jactionlint --profile correctness",
+        "lint:actions": "arbitre --profile correctness",
         "test": "bun run build && npm-run-all -l -p check test:unit -s test:e2e:full",
         "test:push": "bun run build && npm-run-all -l -p check test:unit -s test:e2e:smoke",
         "test:unit": "vitest run",
