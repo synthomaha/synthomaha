@@ -1,5 +1,5 @@
 [tools]
 bun = "latest"
-node = "26.14.0"
+node = "26.15.1"
 lefthook = "2.3.3"
 arbitre = "3.0.0"
