@@ -17,8 +17,7 @@
         "binding": "ASSETS",
         // Only /api/* invokes the Worker; static files skip it (free).
         "run_worker_first": ["/api/*"],
-        // Serve dist/404.html with a 404 status for unknown paths
-        // (Netlify does this implicitly).
+        // Serve dist/404.html with a 404 status for unknown paths.
         "not_found_handling": "404-page"
     },
     "env": {
@@ -56,7 +55,8 @@
                     "simple": { "limit": 3, "period": 60 }
                 }
             ],
-            // synthnight.com was the trial domain for Cloudflare and will 301 -> synthomaha.net as canonical domain
+            // synthomaha.net is canonical. synthnight.com was the trial domain for
+            // Cloudflare and is to 301 to it.
             // To roll back a bad deploy: `wrangler rollback --env prod`.
             // To release the domain, remove it from the Worker's Domains &
             // Routes in the dashboard as well as from this list.

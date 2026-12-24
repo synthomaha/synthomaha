@@ -282,6 +282,7 @@ test('contact page loads and marks its nav link current', async ({ page }) => {
     await expect(
         page.locator('nav').getByRole('link', { name: /Contact/i }),
     ).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('form', { name: 'Contact' })).toBeVisible()
 })
 
 test('email signup input has an accessible name', async ({ page }) => {

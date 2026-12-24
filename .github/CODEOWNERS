@@ -8,7 +8,6 @@
 /package.json       @synthomaha/devs
 /bun.lock           @synthomaha/devs
 /scripts/           @synthomaha/devs
-/netlify.toml       @synthomaha/devs
 /wrangler.jsonc     @synthomaha/devs
 /.bun-version       @synthomaha/devs
 /CLAUDE.md          @synthomaha/devs

@@ -2,8 +2,6 @@
 
 synth night in Omaha
 
-[![Netlify Status](https://api.netlify.com/api/v1/badges/48146f69-e891-405d-83a7-c981680f79e9/deploy-status)](https://app.netlify.com/projects/synthomaha/deploys)
-
 <a href="https://github.com/taraxvoid/voidflow">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/CI-voidflow-8b8fd9?labelColor=2b2d3a&style=flat">
@@ -16,8 +14,7 @@ synth night in Omaha
 - A working \*nix shell
 - [Bun](https://bun.sh/) as drop-in Node interpreter replacement, package manager and test runner
 - (optional) [mise](https://mise.jdx.dev/) for node ver wrangling (see `mise.toml`)
-- (optional) [Netlify CLI](https://docs.netlify.com/cli/get-started/) for managing the `synthomaha.net` deployment
-- (optional) [Wrangler](https://developers.cloudflare.com/workers/wrangler/) (a devDependency, `bunx wrangler`) for the Cloudflare deployment
+- (optional) [Wrangler](https://developers.cloudflare.com/workers/wrangler/) (a devDependency, `bunx wrangler`) for managing the deployment
 
 ## Stack
 
@@ -31,54 +28,45 @@ Get deps
 
 > bun install
 
-Link to your netlify project
-
-> netlify link
-
 ## Build and preview locally
 
 - `bun run dev` - Start local dev server
-- `netlify deploy` - Generate a preview deploy
+- `bun run build && bun run preview` - Preview the production build
 
-PRs against `main` will build a preview server on Netlify (details in the netlify bot's comment which is created on the PR)
+PRs against `main` from this repo get a Cloudflare preview deploy (the link is
+in a comment on the PR).
 
 ## Deploy to Production
 
-Hosting is migrating from Netlify to Cloudflare
-([#109](https://github.com/SynthOmaha/synthomaha/issues/109)). Merges to
-`main` deploy to both:
+The site is a static build served by a Cloudflare Worker at `synthomaha.net`.
+Merges to `main` deploy it: CI's `deploy` job runs `wrangler deploy --env prod`
+after validation passes. To deploy manually,
+`PUBLIC_TURNSTILE_SITE_KEY=<site key> bun run deploy` (it builds first and
+refuses to run without the key). `bunx wrangler rollback --env prod` to roll
+back.
 
-- **Netlify** (`synthomaha.net`): auto-deploys from its git integration.
-  `netlify deploy --production` to deploy manually.
-- **Cloudflare** (`synthnight.com`, trial): CI's `deploy` job runs
-  `wrangler deploy --env prod` after validation passes. To deploy manually,
-  `PUBLIC_TURNSTILE_SITE_KEY=<site key> bun run deploy` (it builds first and
-  refuses to run without the key). `bunx wrangler rollback --env prod` to roll back.
+### Forms
 
-### Mailing list signup on Cloudflare
-
-On Netlify the signup form uses Netlify Forms. On Cloudflare the Worker
-(`src/worker.ts`) handles `POST /api/signup`: it verifies a Turnstile token,
-then emails the signup to the list owner through Cloudflare Email Service (a
-`send_email` binding). Nothing is stored.
+The Worker (`src/worker.ts`) handles `POST /api/signup` and `/api/contact`: it
+verifies a Turnstile token, then emails the submission through Cloudflare Email
+Service (a `send_email` binding). Nothing is stored.
 
 One-time setup:
 
-- Create a Turnstile widget whose hostnames include `synthnight.com` and
-  `synthomaha.net`. `TURNSTILE_HOSTNAMES` in `wrangler.jsonc` must list the same
+- Create a Turnstile widget whose hostnames include `synthomaha.net` and
+  `synthnight.com`. `TURNSTILE_HOSTNAMES` in `wrangler.jsonc` must list the same
   hostnames, since the Worker rejects tokens issued for any other.
 - Set the repo variable `TURNSTILE_SITE_KEY` (public). The deploy job passes it
-  to the build as `PUBLIC_TURNSTILE_SITE_KEY`, which switches the form to the
-  Worker. Without it the form uses Netlify Forms.
-- Enable Email Routing on `synthnight.com` (`SIGNUP_FROM` in `wrangler.jsonc`,
-  `signup@synthnight.com`, must be on a routing domain) and add the inbox that
-  should receive signups as a verified destination address. Email Service
-  sends to verified destinations for free on any plan, so no sending domain
-  onboarding or paid plan is needed.
+  to the build as `PUBLIC_TURNSTILE_SITE_KEY`. Without it the build uses
+  Turnstile's test key.
+- Enable Email Routing on `synthomaha.net` (`SIGNUP_FROM` and `CONTACT_FROM` in
+  `wrangler.jsonc` must be on a routing domain) and add each receiving inbox as
+  a verified destination address. Email Service sends to verified destinations
+  for free on any plan, so no sending domain onboarding or paid plan is needed.
 - Set the Worker secrets: `bunx wrangler secret put TURNSTILE_SECRET --env prod`
   and `bunx wrangler secret put SIGNUP_TO --env prod` (the verified inbox).
-  Subscribers are set as `replyTo`, so replying to a signup email writes to
-  them.
+  `CONTACT_TO` is optional. The sender is set as `replyTo`, so replying to one
+  of these emails writes to them.
 
 ## License
 

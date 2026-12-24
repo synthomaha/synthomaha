@@ -13,7 +13,6 @@ backend:
 publish_mode: editorial_workflow
 
 # Preview link: the Cloudflare preview job sets this commit status (see ci.yml).
-# Default is deploy/netlify, which only Netlify's deploy preview sets.
 preview_context: deploy/preview
 logo_url: https://synthomaha.net/images/logo.png
 media_folder: public/images/uploads

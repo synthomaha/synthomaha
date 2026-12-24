@@ -17,7 +17,7 @@ export default {
         account: '305f9a617cbd47585f6c122f9ca166d0',
         adminTokenEnv: 'CF_TOKEN_ADMIN',
         envs: [
-            // The prod Worker and synthnight.com from wrangler.jsonc env.prod.
+            // The prod Worker and its domains from wrangler.jsonc env.prod.
             { env: 'prod' },
             // env.preview's Worker (synthomaha-preview), no zones.
             // `worker` is explicit because voidflow reads wrangler.jsonc from

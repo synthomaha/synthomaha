@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Set at build time by the Cloudflare build only. Without it (the Netlify
-// build) there is no Worker to post to and no challenge to render.
-export const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as
-    | string
-    | undefined
+// The real site key is set at build time for prod (CI and `bun run deploy`
+// refuse to deploy without it). Other builds get Turnstile's public
+// always-pass test key, so the forms still render and work.
+const TURNSTILE_SITE_KEY: string =
+    import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'
 
 const TURNSTILE_SRC =
     'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -81,11 +81,11 @@ export function useTurnstile(action: string) {
     const widgetId = useRef<string | undefined>(undefined)
 
     const want = () => {
-        if (TURNSTILE_SITE_KEY) setWanted(true)
+        setWanted(true)
     }
 
     useEffect(() => {
-        if (!TURNSTILE_SITE_KEY || !wanted) return
+        if (!wanted) return
         let cancelled = false
         loadTurnstile()
             .then((turnstile) => {

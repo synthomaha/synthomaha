@@ -11,7 +11,7 @@ bun run preview        # preview built dist/ locally
 
 bun run lint           # check formatting/linting (Biome)
 bun run format         # auto-fix formatting (Biome)
-bun run lint:actions   # validate .github/workflows/ (jactionlint, correctness profile as in CI)
+bun run lint:actions   # validate .github/workflows/ (arbitre, correctness profile as in CI)
 
 bun run check          # Astro + TypeScript type checking
 bun run check:content  # sync Astro content types
@@ -50,13 +50,9 @@ the cache is cleared).
 
 Static site built with **Astro** + **React** + **Tailwind CSS v4**. Single layout at `src/layouts/Layout.astro`.
 
-Hosting is mid-migration ([#109](https://github.com/SynthOmaha/synthomaha/issues/109)):
-`synthomaha.net` is still built and served by Netlify's git integration
-(`netlify.toml`), while `synthnight.com` is served by a static-assets
-Cloudflare Worker (`wrangler.jsonc`, `env.prod`) deployed from CI. Both serve
-the same `dist/`, so keep the site static: no Netlify Functions or Edge
-Functions. The email signup is the one dynamic piece, and it differs per build:
-Netlify Forms on Netlify, the Worker in `src/worker.ts` on Cloudflare.
+Hosting is a static-assets Cloudflare Worker (`wrangler.jsonc`, `env.prod`) at
+`synthomaha.net`, deployed from CI. The site is static apart from the two form
+endpoints, which the Worker in `src/worker.ts` handles.
 
 ### Pages
 
@@ -64,7 +60,7 @@ Netlify Forms on Netlify, the Worker in `src/worker.ts` on Cloudflare.
 - `/events/<id>/` - shareable permalink for one event, with link-preview (Open Graph) tags; event cards link here and their Share button shares it
 - `/events/<id>.ics` - single-event calendar file
 - `/events.ics` - iCal feed for calendar subscriptions
-- `/contact/` - contact form (Cloudflare build only; the Netlify build links to synthnight.com/contact/)
+- `/contact/` - contact form
 
 ### Content model
 
@@ -84,7 +80,7 @@ Zod schemas live in `src/content.config.ts`.
 - `src/components/EventSubscribe.astro` - calendar/email subscribe
 - `src/components/MusicianProfiles.astro` - musician grid
 - `src/components/MusicianCard.astro` - individual musician card
-- `src/components/EmailSignupForm.tsx` - React email signup (Netlify Forms on Netlify, Worker plus Turnstile on Cloudflare)
+- `src/components/EmailSignupForm.tsx` - React email signup (Worker plus Turnstile)
 - `src/components/ContactForm.tsx` - React contact form (Worker plus Turnstile)
 - `src/components/turnstile.tsx` - shared lazy Turnstile hook and widget slot for both forms
 
@@ -92,19 +88,18 @@ Icons are Font Awesome 7 (`@iconify-json/fa7-solid`), inlined at build time by `
 
 ### Forms
 
-The email signup posts to Netlify Forms on the Netlify build. When `PUBLIC_TURNSTILE_SITE_KEY` is set at build time (the Cloudflare build), it renders a Turnstile widget and posts to the Worker endpoint `/api/signup` instead (`src/worker.ts`). The hidden static form in `index.astro` supports Netlify build-time detection.
+The email signup posts to `/api/signup` and the contact form to `/api/contact`
+(`src/worker.ts`), both behind a Turnstile widget. Builds without
+`PUBLIC_TURNSTILE_SITE_KEY` use Turnstile's public test key.
 
 The contact form posts to `/api/contact` (`src/lib/contact.ts`): rate limited
 per IP by the `CONTACT_RATE_LIMIT` binding, Turnstile-verified, then mailed to
 each address in the comma-separated `CONTACT_TO` (falling back to `SIGNUP_TO`)
 through the `CONTACT_EMAIL` binding.
-It is not wired to Netlify Forms; without `PUBLIC_TURNSTILE_SITE_KEY` the page
-links to synthnight.com/contact/ instead.
 
 ### Headers
 
-`public/_headers` is read by both Netlify and Cloudflare static assets (same
-syntax).
+`public/_headers` sets response headers for Cloudflare static assets.
 
 ### Tests
 
