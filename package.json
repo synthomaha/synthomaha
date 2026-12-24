@@ -69,10 +69,10 @@
     },
     "devDependencies": {
         "@astrojs/check": "^0.9.12",
-        "@axe-core/playwright": "^4.14.0",
+        "@axe-core/playwright": "^4.14.1",
         "@biomejs/biome": "^2.6.7",
         "@lizenz/checker": "^0.0.2",
-        "@playwright/test": "^1.65.0",
+        "@playwright/test": "^1.66.1",
         "@taraxvoid/voidflow": "^1.17.0",
         "@types/blobshape": "^1.0.3",
         "@types/node": "^26.0.0",
